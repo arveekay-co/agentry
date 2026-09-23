@@ -1,0 +1,27 @@
+{
+  "name": "agentry-dev",
+  "owner": {
+    "name": "arveekay",
+    "email": "git@arveekay.com"
+  },
+  "metadata": {
+    "description": "Local-path dev channel for agentry plugins. Tracks the working tree; not pinned to release tags. For plugin authors iterating on changes."
+  },
+  "plugins": [
+    {
+      "name": "crew",
+      "source": "./crew/build",
+      "description": "Dev channel — tracks the working tree at plugins/crew/build."
+    },
+    {
+      "name": "productivity",
+      "source": "./productivity/build",
+      "description": "Dev channel — tracks the working tree at plugins/productivity/build."
+    },
+    {
+      "name": "unslop",
+      "source": "./vendor/unslop/build",
+      "description": "Dev channel — tracks the working tree at plugins/vendor/unslop/build."
+    }
+  ]
+}

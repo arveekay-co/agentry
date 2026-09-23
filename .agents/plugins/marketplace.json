@@ -1,0 +1,22 @@
+{
+  "name": "agentry",
+  "interface": {
+    "displayName": "Agentry"
+  },
+  "plugins": [
+    {
+      "name": "unslop",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/arveekay-co/agentry.git",
+        "path": "plugins/vendor/unslop/build",
+        "ref": "unslop--stable"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Coding"
+    }
+  ]
+}
