@@ -1,0 +1,18 @@
+{
+  "name": "productivity",
+  "description": "Day-to-day workflow helpers for a Claude Code session — independent conveniences that install together. Commit staged work with a Conventional Commits message, open a pull request against the branch it was cut from rather than the default one, adversarially review what the session just produced, and hold a session to plain, immediately executable answers. Depends on crew for the capability-tier subagents these dispatch.",
+  "version": "1.0.1",
+  "license": "MIT",
+  "author": {
+    "name": "arveekay",
+    "email": "git@arveekay.com"
+  },
+  "homepage": "https://github.com/arveekay-co/agentry/tree/main/plugins/productivity",
+  "repository": "https://github.com/arveekay-co/agentry",
+  "dependencies": [
+    {
+      "name": "crew",
+      "version": "^3.0.0"
+    }
+  ]
+}
