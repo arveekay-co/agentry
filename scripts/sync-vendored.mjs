@@ -30,7 +30,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const EXCLUDE = new Set(['node_modules', 'package-lock.json', '.DS_Store']);
+// Never vendored: install artifacts, OS litter, and empty-dir placeholders that mean nothing in a plugin.
+const EXCLUDE = new Set(['node_modules', 'package-lock.json', '.DS_Store', '.gitkeep']);
 const MANIFEST_DIRS = new Set(['.claude-plugin', '.codex-plugin']);
 const LICENSE_FILE = /^(licen[cs]e|copying)(\.|$)/i;
 let repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -55,6 +56,8 @@ function listFiles(dir, base = dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (EXCLUDE.has(e.name)) continue;
     const p = path.join(dir, e.name);
+    // A symlink would escape the tree hash and ship whatever it points at — refuse it outright.
+    if (e.isSymbolicLink()) fail(`symlink not allowed in a vendored tree: ${rel(p)}`);
     if (e.isDirectory()) out.push(...listFiles(p, base));
     else if (e.isFile()) out.push(path.relative(base, p).split(path.sep).join('/'));
   }

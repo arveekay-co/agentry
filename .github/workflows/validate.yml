@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: 24
       - name: Install Claude Code (for `claude plugin validate`)
-        run: npm install -g @anthropic-ai/claude-code
+        run: npm install -g @anthropic-ai/claude-code@2   # major-pinned: a stricter validator lands via a deliberate bump
       - name: Script tests
         run: node --test "scripts/test/*.test.mjs"
       - name: Validate plugins and catalogs

@@ -89,3 +89,12 @@ test('an overlay file may not overwrite a mapped upstream file', () => {
   assert.equal(r.code, 1);
   assert.match(r.out, /would overwrite a mapped upstream file/);
 });
+
+test('a symlink in the managed tree fails the integrity check', () => {
+  const { sync, build } = setup();
+  sync();
+  fs.symlinkSync('/etc/hosts', path.join(build, 'skills/tool/EVIL'));
+  const r = sync('--verify-integrity');
+  assert.equal(r.code, 1);
+  assert.match(r.out, /symlink not allowed/);
+});

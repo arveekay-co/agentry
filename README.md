@@ -11,8 +11,8 @@ marketplace: capability-tier subagents, day-to-day workflow skills, and vendored
 | [`productivity`](plugins/productivity/) | Commit with a Conventional Commits message, open a PR against the branch it was cut from, adversarially double-check the session's work, and hold a session to plain answers. Installs `crew` automatically. | ✓ | — |
 | [`unslop`](plugins/vendor/unslop/) | Three user-invoked guardrails that strip the tells making UI, code, and prose read as AI-generated. Vendored from [JCarterJohnson/vibecoded-design-tells](https://github.com/JCarterJohnson/vibecoded-design-tells). | ✓ | ✓ |
 
-A dash means the plugin relies on something that host does not support (Codex plugins cannot ship
-subagents).
+A dash means the plugin relies on something that host does not support: Codex plugins cannot ship
+subagents, and Codex ignores the forked-skill settings `productivity` depends on.
 
 ## Install
 

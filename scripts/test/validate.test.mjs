@@ -62,3 +62,16 @@ test('skill name must equal its directory', () => {
 test('non-semver version fails', () => {
   expectError((root) => editJson(root, 'plugins/alpha/build/.claude-plugin/plugin.json', (m) => (m.version = '1.0')), /is not MAJOR\.MINOR\.PATCH/);
 });
+
+test('two plugins may not share a manifest name', () => {
+  expectError((root) => write(root, 'plugins/vendor/alpha2/build/.claude-plugin/plugin.json', { name: 'alpha', version: '1.0.0', description: 'a', license: 'MIT' }), /duplicate plugin name "alpha"/);
+});
+
+test('a folded description with a blank line is measured in full', () => {
+  const para = 'word '.repeat(120).trim();
+  expectError((root) => write(root, 'plugins/vendor/beta/build/skills/beta-skill/SKILL.md', `---\nname: beta-skill\ndescription: >-\n  ${para}\n\n  ${para}\ndisable-model-invocation: true\n---\n`), /description is \d+ chars \(max 1024\)/);
+});
+
+test('a null catalog entry is reported, not a crash', () => {
+  expectError((root) => editJson(root, 'plugins/.claude-plugin/marketplace.json', (c) => c.plugins.push(null)), /plugins\[2\]: not an object/);
+});

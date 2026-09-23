@@ -97,7 +97,7 @@ Add it to the depending plugin's manifest:
 {
   "name": "your-plugin",
   "dependencies": [
-    { "name": "crew", "version": "^3.0" }
+    { "name": "crew", "version": "^3.0.0" }
   ]
 }
 ```

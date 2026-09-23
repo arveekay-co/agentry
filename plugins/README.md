@@ -165,7 +165,8 @@ A `-rc.N` version gets its `--v` tag but **does not move `--stable`**: stable us
 release candidate. To try one, install from the dev channel at that commit.
 
 The release step is idempotent: a push without a version bump, or a re-run, tags nothing. Preview
-it locally with `node scripts/release.mjs --dry-run`.
+it locally with `git fetch --tags && node scripts/release.mjs --dry-run` — the script compares against
+local tags.
 
 **State the version in the PR.** CI tags whatever the manifest holds at merge; review is what
 catches a PR titled for one version that bumps to another.

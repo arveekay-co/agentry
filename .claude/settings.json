@@ -1,11 +1,11 @@
 {
   "permissions": {
     "allow": [
-      "Bash(node scripts/validate.mjs *)",
-      "Bash(node scripts/release.mjs --dry-run *)",
-      "Bash(node scripts/sync-vendored.mjs --check *)",
-      "Bash(node scripts/sync-vendored.mjs --verify-integrity *)",
-      "Bash(node --test *)",
+      "Bash(node scripts/validate.mjs*)",
+      "Bash(node scripts/release.mjs --dry-run*)",
+      "Bash(node scripts/sync-vendored.mjs --all --check*)",
+      "Bash(node scripts/sync-vendored.mjs --all --verify-integrity*)",
+      "Bash(node --test*)",
       "Read(/.tmp*/**)",
       "Edit(/.tmp*/**)"
     ],

@@ -113,8 +113,9 @@ function frontmatter(file) {
     if (value === '' || /^[>|][-+]?$/.test(value)) {
       // block scalar or nested map: gather the indented continuation lines
       const block = [];
-      while (i + 1 < lines.length && /^\s+\S/.test(lines[i + 1])) block.push(lines[++i].trim());
-      value = block.join(value.startsWith('|') ? '\n' : ' ');
+      // Blank lines belong to the block; it ends at the first non-indented, non-blank line.
+      while (i + 1 < lines.length && (/^\s+\S/.test(lines[i + 1]) || lines[i + 1].trim() === '')) block.push(lines[++i].trim());
+      value = block.join(value.startsWith('|') ? '\n' : ' ').replace(/ {2,}/g, ' ').trim();
     }
     out[kv[1]] = value.replace(/^(['"])(.*)\1$/, '$2');
   }
@@ -162,7 +163,11 @@ for (const [build, p] of plugins) {
 
 // ---------- catalogs ----------
 
-const byName = new Map([...plugins].map(([build, p]) => [p.name, { build, ...p }]));
+const byName = new Map();
+for (const [build, p] of plugins) {
+  if (byName.has(p.name)) error(build, `duplicate plugin name "${p.name}" — also at ${rel(byName.get(p.name).build)}`);
+  else byName.set(p.name, { build, ...p });
+}
 
 function checkCatalog({ file, host, channel }) {
   const cat = readJson(file);
@@ -175,7 +180,11 @@ function checkCatalog({ file, host, channel }) {
   }
   const names = new Set();
   for (const [i, e] of cat.plugins.entries()) {
-    const at = `plugins[${i}] (${e?.name ?? '?'})`;
+    if (!e || typeof e !== 'object') {
+      error(file, `plugins[${i}]: not an object`);
+      continue;
+    }
+    const at = `plugins[${i}] (${e.name ?? '?'})`;
     if (names.has(e.name)) error(file, `${at}: duplicate entry`);
     names.add(e.name);
 

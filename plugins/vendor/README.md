@@ -63,7 +63,8 @@ are no longer produced):
    `patches/` and `overlay/` only if needed — e.g. a patch adding `disable-model-invocation: true`,
    and an overlay `agents/openai.yaml` per user-invoked skill for Codex
    ([Host support](../README.md#host-support)).
-3. Bootstrap: `node scripts/sync-vendored.mjs --root plugins/vendor/<name> --ref <sha>`.
+3. Bootstrap: `node scripts/sync-vendored.mjs --root plugins/vendor/<name> --ref <sha>`. The first
+   sync leaves `version` as you wrote it; later syncs bump it.
 4. Register in the catalogs and merge — [`plugins/README.md`](../README.md#registering-a-plugin-in-the-catalogs).
 
 Worked example: [`unslop/`](unslop/) — maps three skills out of a research repo, patches them to
