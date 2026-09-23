@@ -3,6 +3,12 @@
 Reusable plugins for AI coding agents — **Claude Code** and **OpenAI Codex** — from one
 marketplace: capability-tier subagents, day-to-day workflow skills, and vendored third-party skills.
 
+**Built for Claude Code first.** The Codex groundwork is in place: a Codex catalog, Codex manifests
+for plugins that can run there, and a validator that checks both hosts. Day-to-day development,
+though, targets Claude Code and Claude models. The first-party plugins run on Claude Code only, and
+where a plugin pins a model it pins a Claude model (`crew`'s tiers run Claude Opus and Sonnet). Codex
+support is added one plugin at a time, and the table below shows where each plugin stands.
+
 ## Plugins
 
 | Plugin | What it does | Claude Code | Codex |
