@@ -14,7 +14,7 @@ support is added one plugin at a time, and the table below shows where each plug
 | Plugin | What it does | Claude Code | Codex |
 |---|---|:-:|:-:|
 | [`crew`](plugins/crew/) | Five generic capability-tier subagents (minimal → exhaustive) that differ only in the model and effort each pins; other plugins dispatch them by name. | ✓ | — |
-| [`productivity`](plugins/productivity/) | Commit with a Conventional Commits message, open a PR against the branch it was cut from, adversarially double-check the session's work, and hold a session to plain answers. Installs `crew` automatically. | ✓ | — |
+| [`productivity`](plugins/productivity/) | Commit with a Conventional Commits message, open a PR against the branch it was cut from, and hold a session to plain answers. Installs `crew` automatically. | ✓ | — |
 | [`unslop`](plugins/vendor/unslop/) | Three user-invoked guardrails that strip the tells making UI, code, and prose read as AI-generated. Vendored from [JCarterJohnson/vibecoded-design-tells](https://github.com/JCarterJohnson/vibecoded-design-tells). | ✓ | ✓ |
 
 A dash means the plugin relies on something that host does not support: Codex plugins cannot ship

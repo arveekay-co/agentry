@@ -11,14 +11,13 @@ otherwise done by hand every time, and they do not depend on each other.
 |---|---|
 | `/productivity:git-commit [extra context]` | Reads the staged diff, drafts a Conventional Commits message from it, and commits. Refuses to stage anything itself — what you staged is what gets committed. |
 | `/productivity:git-pr [base] [--update\|--new] [--ready] [extra context]` | Pushes the current branch and opens a pull request into **the branch it was cut from**, inferred from commit topology rather than defaulting to `main`. Title and description are drafted from the commits and the diff that separate the two. An already-open PR on the branch stops the run and hands you the choice. |
-| `/productivity:double-check [focus]` | Sends work that already exists to a critic that never sees your reasoning, rules on each finding against the artifact, applies only what survives, then verifies the fixes landed. Two subagents, two rounds, stop. |
 | `/productivity:speak-human` | Sets a standing rule for the rest of the session: answer as if the reader just walked in — plain words first, every identifier glossed, every instruction runnable without a decision. |
 
 **The `productivity:` prefix is required** — Claude Code namespaces a plugin's skills and commands
 under its plugin name, and a bare `/speak-human` is an unknown command.
 
 `git-commit` is also model-invocable: asking Claude to "commit this" in plain language fires it. The
-other three run only when you type them.
+other two run only when you type them.
 
 ## Install
 
@@ -39,14 +38,12 @@ has a dependency outside `git`.
 
 `git-commit` and `git-pr` are forked skills (`context: fork`): each runs in its own subagent with a
 narrow tool allowlist, so the git work never touches the main session's context and the skill cannot
-edit a file. `double-check` runs in the main session and dispatches its critic and verifier as
-subagents. `speak-human` is a slash command that only changes how the session answers.
+edit a file. `speak-human` is a slash command that only changes how the session answers.
 
 ## The crew dependency
 
-The three skills that dispatch subagents address them by plugin-qualified name — `crew:balanced` for
-the forked git skills, `crew:deep` then `crew:balanced` for the two rounds of `double-check`. Those
-tiers ship in [`crew`](../crew/README.md), declared here:
+The forked git skills dispatch `crew:balanced` by its plugin-qualified name. That tier ships in
+[`crew`](../crew/README.md), declared here:
 
 ```json
 "dependencies": [
@@ -54,7 +51,7 @@ tiers ship in [`crew`](../crew/README.md), declared here:
 ]
 ```
 
-Installing `productivity` installs `crew` with it, so the tiers resolve to the same pinned model and
+Installing `productivity` installs `crew` with it, so the tier resolves to the same pinned model and
 effort on every machine.
 
 **The `crew:` prefix is load-bearing.** Claude Code registers a plugin's agents under
