@@ -1,0 +1,31 @@
+name: Release
+
+# On every push to main: validate, then tag each plugin whose version has no release tag yet
+# (<plugin>--v<version>) and move <plugin>--stable. Idempotent — a push with no version bump,
+# or a re-run, tags nothing. Flow: plugins/README.md > ## Releasing a plugin.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    uses: ./.github/workflows/validate.yml
+
+  release:
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # tag pushes only; CI never commits to main
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Tag released plugins
+        run: node scripts/release.mjs
