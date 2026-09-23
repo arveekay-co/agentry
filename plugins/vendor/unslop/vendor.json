@@ -1,0 +1,23 @@
+{
+  "upstream": "https://github.com/JCarterJohnson/vibecoded-design-tells.git",
+  "commit": "f7c4aefc2c797a66e55b49354a93917ab60d33ac",
+  "syncedAt": "2026-09-23",
+  "license": "MIT",
+  "licenseNote": "Upstream's LICENSE applies MIT to the code and carves out the harvested Reddit text. The quotes embedded in each references/tells.md fall under that carve-out: they belong to their original Reddit authors, carry no usernames, and are included for research and transparency. Upstream's DATA_NOTE.md files state this in full and are not vendored, because they document corpus files this plugin does not ship.",
+  "files": {
+    "skills/unslop-ui/SKILL.md": "skill/SKILL.md",
+    "skills/unslop-ui/references": "skill/references",
+    "skills/unslop-ui/scripts": "skill/scripts",
+    "skills/unslop-ui/LICENSE": "LICENSE",
+    "skills/unslop-code/SKILL.md": "unslop-ai-code/skill/SKILL.md",
+    "skills/unslop-code/references": "unslop-ai-code/skill/references",
+    "skills/unslop-code/scripts": "unslop-ai-code/skill/scripts",
+    "skills/unslop-code/LICENSE": "LICENSE",
+    "skills/unslop-text/SKILL.md": "unslop-ai-text/skill/SKILL.md",
+    "skills/unslop-text/references": "unslop-ai-text/skill/references",
+    "skills/unslop-text/scripts": "unslop-ai-text/skill/scripts",
+    "skills/unslop-text/LICENSE": "LICENSE"
+  },
+  "smoke": "python3 skills/unslop-ui/scripts/devibe_scan.py --help >/dev/null && python3 skills/unslop-code/scripts/unslop_code_scan.py --help >/dev/null && python3 skills/unslop-text/scripts/unslop_text_scan.py --help >/dev/null",
+  "treeHash": "598ebf7c41feb0ff97f995e67ba50e1c8da8817eb05985c7beaa31a025f94386"
+}
