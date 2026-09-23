@@ -61,6 +61,19 @@ wider than that recommendation.
 > roster should read §4's chooser table and §6.6's two overrides first, then write the reason down in
 > this section.
 
+**Model change (2026-09-23, crew 3.1.0).** `light`, `balanced`, `deep` and `exhaustive` now run
+`claude-opus-5-5`, with the effort levels unchanged. `minimal` stays on `claude-sonnet-5`. Opus 5.5 is
+the model release that §Shelf life below anticipates. Everything in this folder is still Opus 5
+evidence and has not been re-measured on 5.5. Three consequences:
+
+- Every claim here that `deep` sits on the vendor-default rung is wrong on 5.5. Those claims are in
+  the `SYNTHESIS.md` §1 table, §4, §5 and §7. Opus 5.5 defaults to `medium`, which is `balanced`'s
+  rung.
+- One piece of evidence backed the exclusion of Fable: Opus 5 at `xhigh` matched Fable 5's index at
+  half the price. That comparison has not been re-run against Fable 5.1 or Opus 5.5.
+- Opus 5.5 lists at $4/$20 per MTok, against $5/$25 for Opus 5. That narrows `minimal`'s cost lead
+  over `light` in §6.6, and nobody has recomputed it.
+
 `SYNTHESIS.md` §10 records the naming: the document proposed `d1-bulk` … `d5-marathon`; bare
 adjectives shipped instead, and §10 states what that choice keeps and what it gives up.
 

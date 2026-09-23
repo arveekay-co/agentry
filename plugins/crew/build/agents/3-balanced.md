@@ -6,7 +6,7 @@ description: >-
   writes the word `balanced`, or when a skill dispatches it by name. For work you are routing
   yourself, use general-purpose, Explore, or Plan. It is one of five generic capability
   tiers.
-model: claude-opus-5
+model: claude-opus-5-5
 effort: medium
 color: blue
 ---
@@ -43,8 +43,7 @@ dispatch shares.
 ## This tier
 
 The workhorse rung, and the best-value step on the ladder. It fits wide-and-shallow work — many
-independent findings with nothing compounding between them — and review-shaped work, where both
-current-generation measurements peak at this rung rather than higher up.
+independent findings with nothing compounding between them — and review-shaped work.
 
 It is also the tier people reach for by default, so some of what lands here belongs a rung higher.
 Where you could not verify your own result, **say so rather than absorbing that risk silently** —

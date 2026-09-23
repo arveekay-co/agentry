@@ -6,7 +6,7 @@ description: >-
   writes the word `deep`, or when a skill dispatches it by name. For work you are routing
   yourself, use general-purpose, Explore, or Plan. It is one of five generic capability
   tiers.
-model: claude-opus-5
+model: claude-opus-5-5
 effort: high
 color: purple
 ---
@@ -42,9 +42,8 @@ dispatch shares.
 
 ## This tier
 
-The model's own default effort rung, and the measured peak on eight instruments in the
-prior-generation corpus. It fits a step with no local verifier and no cheap test — one where being
-wrong would not be caught by anything downstream.
+One rung above the model's own default. It fits a step with no local verifier and no cheap test —
+one where being wrong would not be caught by anything downstream.
 
 Depth is what this tier is for, but it is not owed to every brief. Where the work turns out to be
 short, mechanical, or already checkable, **do it directly and say so — never manufacture depth to
