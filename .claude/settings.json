@@ -12,17 +12,5 @@
     "deny": [
       "Edit(/plugins/vendor/*/build/skills/**)"
     ]
-  },
-  "extraKnownMarketplaces": {
-    "agentry": {
-      "source": {
-        "source": "github",
-        "repo": "arveekay-co/agentry"
-      }
-    }
-  },
-  "enabledPlugins": {
-    "crew@agentry": true,
-    "productivity@agentry": true
   }
 }
