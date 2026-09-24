@@ -85,7 +85,7 @@ Source of truth: `plugins/` for what exists, the catalogs for what is registered
 - `plugins/<name>/` — first-party plugins. `plugins/vendor/<name>/` — vendored third-party plugins. A plugin's manifest `name` equals its catalog `name`; the directory basename matches by convention.
 - `scripts/` — repo tooling (validate, release, vendored sync) and its tests. Nothing here ships.
 - `.github/workflows/` — `validate.yml` (every PR) and `release.yml` (push to `main`: validate, then tag).
-- `.claude/settings.json` — permission rules and the plugins this repo's own sessions run.
+- `.claude/settings.json` — permission rules for this repo's own sessions.
 - `.tmp*/` — agent scratch space (§Scratch space).
 
 ### Per-plugin contract
