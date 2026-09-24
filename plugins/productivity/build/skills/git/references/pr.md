@@ -1,0 +1,294 @@
+# PR mode
+
+Open a PR for the current branch, into the branch it was cut from. Draft the title and the
+description from the commits and the diff between the two branches. The terms, the hard rules, the
+writing rules, and the explorer are in `SKILL.md`. Below, `<branch>` is the current branch and
+`<remote>` is its remote.
+
+## 1. Read the arguments
+
+Read the text after `pr`. Take these items out of it. The rest is context.
+
+- **An explicit base.** Accept `--base <branch>`, `--into <branch>`, or a bare first token. A bare
+  token is the base only if this check resolves it:
+  `git rev-parse --verify --quiet '<token>^{commit}'`. Otherwise, the token is context. So
+  `Closes #42` stays context.
+- **`--update`**: rewrite the open PR that step 4 finds.
+- **`--new`**: open a second PR next to it.
+- **`--ready`**: open the PR ready for review, not as a draft.
+
+If both `--update` and `--new` appear, print the usage from `SKILL.md` and stop. Do the same if
+`--base` or `--into` names a branch that does not resolve.
+
+## 2. Find the branch and the remote
+
+```bash
+git rev-parse --abbrev-ref HEAD
+```
+
+If the output is `HEAD`, the checkout is detached, and there is no branch to open a PR from. Report
+that and stop.
+
+Find the remote in this order:
+
+1. Run the check `git rev-parse --abbrev-ref '@{upstream}'`. If it succeeds, the remote is the part
+   before the first `/`.
+2. Otherwise, run `git remote`. Use `origin` if it is in the list.
+3. Otherwise, use the only remote, if there is exactly one.
+
+If there is no remote, or there are several and none is tracked, report that and stop.
+
+## 3. Find the base
+
+If step 1 gave a base, validate it. It must resolve, and it must not be `<branch>`. If it fails,
+report that and stop. If it passes, go to step 4.
+
+Otherwise, derive the base. Git keeps no record of where a branch came from. So the base is the
+branch whose history joins this branch nearest to its tip.
+
+First, find the default branch of the remote. It breaks exact ties.
+
+```bash
+git symbolic-ref --quiet --short refs/remotes/<remote>/HEAD
+```
+
+This is a check. The output is `<remote>/<default>`. Remove the `<remote>/` prefix. If the output is
+empty, run this check:
+
+```bash
+gh repo view --json defaultBranchRef -q .defaultBranchRef.name
+```
+
+If neither command gives a name, leave out `<default>` below. Only the tie-break is lost. Say so in
+the report.
+
+Rank the candidates: run the `resolve-base.sh` command from the Files section of `SKILL.md`, with
+`<remote>` and `<default>` filled in.
+
+**The base is the branch on the first line.** If there is no output, no branch in this repository
+is a plausible base. Report that, ask for an explicit base, and stop.
+
+Read the columns before you continue. The report must say how the base was chosen.
+
+| Column | Meaning | Effect |
+|---|---|---|
+| 1, distance | The number of commits on this branch since it left the candidate. | The main sort. The nearest fork point wins. A branch cut from `feature-a` resolves to `feature-a`, not to `main` further back. An old branch loses, because its distance is large. |
+| 2, tier | `1`: the tip of the candidate is in this branch, and nothing landed on the candidate after the split. `2`: both branches moved on. | Breaks a tie in distance. |
+| 3, default | `0`: the candidate is the default branch. | Breaks a remaining tie. |
+
+A candidate that already contains all of this branch is not in the list. There is nothing to merge
+into it.
+
+**If the first row has tier 2 and a lower row has tier 1, the base is ambiguous.** Use the first
+row. Name the tier-1 branch in the report as the other candidate. Do the same when the first two
+rows are equal in all three columns. Git cannot tell which of two diverged branches came from the
+other. An explicit base settles it.
+
+Last, the base must exist on the remote, because GitHub compares against it. Run this check:
+
+```bash
+git rev-parse -q --verify refs/remotes/<remote>/<base>
+```
+
+If there is no output, report that `<base>` exists only locally, and stop. The user decides whether
+to push it.
+
+## 4. Check for an open PR
+
+```bash
+gh pr list --head <branch> --state open --json number,url,title,baseRefName,isDraft
+```
+
+If the output is `[]`, no PR is open for this branch. With `--update`, report that and stop.
+Otherwise, go to step 5.
+
+Otherwise, a PR is already open. If step 1 gave neither `--update` nor `--new`, stop here, before
+you read any commit. Report it in this shape:
+
+```
+PR #<number> is already open for `<branch>`:
+  <url>
+  <its title>  →  base: <its baseRefName>
+
+  /productivity:git pr --update               rewrite #<number>'s title and description from the current commits
+  /productivity:git pr --new --base <other>   open a second PR — GitHub allows one open PR per head→base pair,
+                                              so a new one needs a different base
+```
+
+If the base from step 3 is not the base of the open PR, name it in the report. That difference is
+the reason why `--new` can be the right choice.
+
+- With `--update`, keep the PR number for step 7. If step 1 gave no explicit base, use the open PR's
+  `baseRefName` as the base from here on, because the PR compares against it.
+- With `--new`, compare the base from step 3 with the `baseRefName` of the open PR. If they are
+  equal, GitHub refuses a second PR. Report that and stop, before the range is read.
+
+## 5. Read the range
+
+Make sure that the range is not empty:
+
+```bash
+git rev-list --count --no-merges --cherry-pick --right-only <base>...HEAD
+```
+
+If the output is `0`, this branch adds nothing that the base does not have. Report that and stop.
+Do not use the diff size for this test, because commits can cancel each other out.
+
+Get the size of the change:
+
+```bash
+git diff --shortstat <base>...HEAD
+```
+
+Always use three dots. `<base>...HEAD` compares HEAD with the merge base, which is what the PR
+shows. Two dots select a different set.
+
+Add the insertions and the deletions. If the sum is under 100, run the commands below yourself, one
+at a time. If the sum is 100 or more, send the explorer with these commands (see `SKILL.md`).
+
+```
+1. git log --reverse --no-merges --cherry-pick --right-only \
+     --format='%n----COMMIT %H----%n%B' <base>...HEAD
+   --cherry-pick --right-only drops commits whose patch is already in the
+   base. This happens when an earlier part of the branch was squash-merged
+   or rebase-merged and the work continued.
+2. git diff --stat <base>...HEAD
+3. git diff --no-color --no-ext-diff --find-renames <base>...HEAD
+   At about 500 changed lines or more, skip this command. Run
+   git diff <base>...HEAD -- <path> only on the files with behavior changes.
+   For a binary file, the "Binary files ... differ" marker is enough.
+4. git status --porcelain
+   These paths are uncommitted. They are not in the PR.
+```
+
+The description describes the change in the diff, not the commit messages.
+
+If `git status` lists paths, continue. Do not describe them. Name them in the report.
+
+## 6. Draft
+
+Draft in this order: title, `## Summary`, `## Test plan`, then the conditional sections. Use the
+writing rules in `SKILL.md` and the description rules below. Do not show the draft or a rules
+review.
+
+Check the title with the `check-message.sh --title` command from the Files section of `SKILL.md`. If
+it prints a problem, fix the title and check again. Then go to step 7.
+
+## 7. Push, then open or update
+
+GitHub needs the branch on the remote before it can compare it:
+
+```bash
+git push --set-upstream <remote> HEAD
+```
+
+If the push is rejected, the remote branch has moved. Show the output exactly and stop. The user
+decides how to resolve the divergence. Do not use `--force`. It can delete work on the remote.
+
+For a new PR:
+
+```bash
+gh pr create --base <base> --draft --title '<title>' --body-file - <<'EOF'
+<description>
+EOF
+```
+
+- If step 1 read `--ready`, remove `--draft`.
+- In the title, write each `'` as `'\''`. Otherwise, the shell quoting breaks.
+- Do not use `--body`. Do not escape characters in the description.
+
+With `--update`, use the PR number from step 4:
+
+```bash
+gh pr edit <number> --title '<title>' --body-file - <<'EOF'
+<description>
+EOF
+```
+
+Add `--base <base>` to this command only if step 1 gave an explicit base. An inferred base never
+moves an existing PR to a different base.
+
+If a command fails (authentication, a protected branch, a missing base, or any other cause), show
+the output exactly and stop. On success, `gh` prints the PR URL. Take the URL from that output,
+never from memory.
+
+## 8. Report
+
+```
+<url>
+<title>
+base: <base> (inferred | from arguments)
+```
+
+Then add one line for each case that applies:
+
+- `updated PR #<number>` — when this run took the `--update` path rather than creating.
+- `not in this PR: <paths>` — the uncommitted files from step 5.
+- `base is ambiguous; <alternative> is the other candidate — pass it as an argument to use it` —
+  from step 3.
+- `default branch could not be determined; the base tie-break ran without it` — from step 3.
+
+## Description rules
+
+**Rules** apply unless a user instruction plainly overrides them. **Defaults** apply unless this
+branch gives a reason to differ.
+
+Rules:
+
+- Start with `## Summary`: 1 to 4 bullets, in order of impact, one idea each. Put behavior changes
+  (`feat`, `fix`, `perf`, a behavioral `refactor`) before cosmetic ones (`style`, `docs`, comments,
+  renames, formatting).
+- Next, write `## Test plan`: a `- [ ]` checklist. Each item names a concrete action and the result
+  that confirms it. If no manual step applies, say so in one line and name the automated tests that
+  cover the change.
+- Add `## Breaking changes` when the range breaks something for a user of this code (see the
+  writing rules).
+- Do not repeat the title. Do not open with filler such as "This PR…" or "This change…".
+- Reduce the range to its net change. These are not bullets: a fix that the branch later reverts,
+  a wip commit, a `fixup!` commit, and a commit left over from a rebase.
+- Do not write one bullet per commit. Four commits in one subsystem make one bullet.
+- Claude Code or a project instruction file can ask for an attribution line. Put it last, exactly
+  as given.
+
+Defaults:
+
+- Add `## Related` when the commit messages or the context hold issue references. Use a closing
+  keyword (`Closes #123`, `Fixes #789`, `Resolves #456`) when the branch fully resolves the issue,
+  and `Refs #456` when it does not.
+- When the commit messages and the diff disagree, trust the diff.
+- For many trivial files, write one specific summary, not a file list: "rename `foo` to `bar`
+  across 14 call sites".
+
+Weak titles, and their repairs:
+
+```
+WEAK    feat(auth): add changes from this week
+        It names the calendar, not the capability. It fits any branch.
+STRONG  feat(auth): accept SAML assertions from Okta and Entra
+
+WEAK    fix(api): address review comments
+        It says how the branch came about. No later reader cares.
+STRONG  fix(api): reject negative `limit` instead of returning the whole table
+```
+
+Example, for a branch of six commits, three of them fixups:
+
+```
+perf(search): fetch facet counts in one query instead of per facet
+
+## Summary
+- Replace the per-facet count queries with one grouped query. A
+  12-facet search made 13 round trips and now makes 2.
+- Cache the facet schema for the whole request. The grouped query
+  needs it once per search, not once per facet.
+- Remove `FacetCounter`, which has no caller after this change.
+
+## Test plan
+- [ ] Run `pnpm test packages/search`. The facet fixtures cover 0, 1,
+      and 12 facets.
+- [ ] Search for a term with no results. Make sure that every facet
+      shows 0 and that no section disappears.
+
+## Related
+Closes #4471
+```

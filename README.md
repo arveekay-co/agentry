@@ -18,7 +18,8 @@ support is added one plugin at a time, and the table below shows where each plug
 | [`unslop`](plugins/vendor/unslop/) | Three user-invoked guardrails that strip the tells making UI, code, and prose read as AI-generated. Vendored from [JCarterJohnson/vibecoded-design-tells](https://github.com/JCarterJohnson/vibecoded-design-tells). | ✓ | ✓ |
 
 A dash means the plugin relies on something that host does not support: Codex plugins cannot ship
-subagents, and Codex ignores the forked-skill settings `productivity` depends on.
+subagents, and `productivity`'s `git` skill dispatches a `crew` subagent and pre-approves its
+commands with the Claude-only `allowed-tools` setting.
 
 ## Install
 
