@@ -3,9 +3,12 @@ name: Release
 # On every push to main: validate, then tag each plugin whose version has no release tag yet
 # (<plugin>--v<version>) and move <plugin>--stable. Idempotent — a push with no version bump,
 # or a re-run, tags nothing. Flow: plugins/README.md > ## Releasing a plugin.
+# workflow_dispatch starts the same run by hand (Actions tab > Release > Run workflow) when a push
+# to main did not trigger it. The release job runs only on main.
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: release
@@ -17,6 +20,7 @@ jobs:
 
   release:
     needs: validate
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write   # tag pushes only; CI never commits to main

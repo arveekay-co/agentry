@@ -168,6 +168,10 @@ The release step is idempotent: a push without a version bump, or a re-run, tags
 it locally with `git fetch --tags && node scripts/release.mjs --dry-run` — the script compares against
 local tags.
 
+If a push to `main` did not start the release, start it by hand: Actions tab > **Release** > **Run
+workflow** on `main`, or `gh workflow run release.yml --ref main`. It does the same validate-then-tag
+run. On any other branch the tag step is skipped.
+
 **State the version in the PR.** CI tags whatever the manifest holds at merge; review is what
 catches a PR titled for one version that bumps to another.
 
