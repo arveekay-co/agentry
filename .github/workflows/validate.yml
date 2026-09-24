@@ -1,0 +1,25 @@
+name: Validate
+
+# Every PR, and — via workflow_call — as the gate release.yml runs on each push to main. The
+# script tests run first, so a broken gate cannot report a clean tree.
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install Claude Code (for `claude plugin validate`)
+        run: npm install -g @anthropic-ai/claude-code@2   # major-pinned: a stricter validator lands via a deliberate bump
+      - name: Script tests
+        run: node --test "scripts/test/*.test.mjs"
+      - name: Validate plugins and catalogs
+        run: node scripts/validate.mjs --ci

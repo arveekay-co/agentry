@@ -1,0 +1,40 @@
+Make the three skills user-invoked only on Claude Code. Upstream ships them auto-triggering
+("Trigger even if they never say ..."), which would fire them on most UI, code, and prose work.
+The Codex equivalent lives in overlay/skills/*/agents/openai.yaml.
+
+diff --git a/skills/unslop-code/SKILL.md b/skills/unslop-code/SKILL.md
+index af46b48..289baa1 100644
+--- a/skills/unslop-code/SKILL.md
++++ b/skills/unslop-code/SKILL.md
+@@ -13,6 +13,7 @@ description: >-
+   when the user wants it to not look AI-written or vibe-coded, says it "looks AI-generated,"
+   "reads like a tutorial," "is too generic," or "de-slop this." Trigger even if they never say
+   "AI tell."
++disable-model-invocation: true
+ ---
+ 
+ # unslop-code
+diff --git a/skills/unslop-text/SKILL.md b/skills/unslop-text/SKILL.md
+index af9960c..d75af6b 100644
+--- a/skills/unslop-text/SKILL.md
++++ b/skills/unslop-text/SKILL.md
+@@ -12,6 +12,7 @@ description: >-
+   email, essay, README, or marketing copy), and especially when the user wants it to sound
+   human rather than AI, or says it "sounds like ChatGPT," "reads like AI," "is too polished,"
+   "de-slop this," or "make it sound like me." Trigger even if they never say "AI tell."
++disable-model-invocation: true
+ ---
+ 
+ # unslop-text
+diff --git a/skills/unslop-ui/SKILL.md b/skills/unslop-ui/SKILL.md
+index ea71418..506a148 100644
+--- a/skills/unslop-ui/SKILL.md
++++ b/skills/unslop-ui/SKILL.md
+@@ -12,6 +12,7 @@ description: >-
+   dashboard, or front-end component, especially when the user wants a site to look
+   custom or human rather than AI-generated, or mentions AI slop, looks AI-made,
+   generic, vibe-coded, Tailwind, or shadcn. Trigger even if they never say vibe-coded.
++disable-model-invocation: true
+ ---
+ 
+ # unslop-ui

@@ -1,0 +1,42 @@
+{
+  "name": "agentry",
+  "owner": {
+    "name": "arveekay",
+    "email": "git@arveekay.com"
+  },
+  "metadata": {
+    "description": "Reusable Claude Code and Codex plugins by arveekay — capability-tier subagents, workflow skills, and vendored third-party skills."
+  },
+  "plugins": [
+    {
+      "name": "crew",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/arveekay-co/agentry.git",
+        "path": "plugins/crew/build",
+        "ref": "crew--stable"
+      },
+      "description": "Generic capability-tier subagents for reuse across plugins and pipelines — five tiers (minimal, light, balanced, deep, exhaustive) that differ only in the model and effort level each pins, dispatched by name rather than by inferred fit. Declare crew as a dependency to give another plugin's skills a stable roster to dispatch."
+    },
+    {
+      "name": "productivity",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/arveekay-co/agentry.git",
+        "path": "plugins/productivity/build",
+        "ref": "productivity--stable"
+      },
+      "description": "Day-to-day workflow helpers for a Claude Code session — independent conveniences that install together. Commit staged work with a Conventional Commits message, open a pull request against the branch it was cut from rather than the default one, and hold a session to plain, immediately executable answers. Depends on crew for the subagent that reads large changes."
+    },
+    {
+      "name": "unslop",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/arveekay-co/agentry.git",
+        "path": "plugins/vendor/unslop/build",
+        "ref": "unslop--stable"
+      },
+      "description": "Vendored third-party skill set — three anti-AI-slop guardrails by J. Carter Johnson, weighted by a Reddit analysis of what people actually flag as AI-generated: unslop-ui (websites and UI), unslop-code (source code), unslop-text (prose). Each strips the cues that read as machine-made and forces a deliberate, project-specific choice instead of the model's default. All three are user-invoked only. Upstream: JCarterJohnson/vibecoded-design-tells (MIT)."
+    }
+  ]
+}

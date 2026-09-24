@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node scripts/validate.mjs*)",
+      "Bash(node scripts/release.mjs --dry-run*)",
+      "Bash(node scripts/sync-vendored.mjs --all --check*)",
+      "Bash(node scripts/sync-vendored.mjs --all --verify-integrity*)",
+      "Bash(node --test*)",
+      "Read(/.tmp*/**)",
+      "Edit(/.tmp*/**)"
+    ],
+    "deny": [
+      "Edit(/plugins/vendor/*/build/skills/**)"
+    ]
+  },
+  "extraKnownMarketplaces": {
+    "agentry": {
+      "source": {
+        "source": "github",
+        "repo": "arveekay-co/agentry"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "crew@agentry": true,
+    "productivity@agentry": true
+  }
+}

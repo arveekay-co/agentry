@@ -1,0 +1,21 @@
+# OS / editor
+.DS_Store
+*.swp
+*.swo
+.idea/
+.vscode/
+*.code-workspace
+
+# Tooling
+node_modules/
+__pycache__/
+*.pyc
+.env
+.env.local
+
+# Claude Code: personal settings and worktrees
+.claude/settings.local.json
+.claude/worktrees/
+
+# Agent scratch space (AGENTS.md § Scratch space)
+/.tmp*/

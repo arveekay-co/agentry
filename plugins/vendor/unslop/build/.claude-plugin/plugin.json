@@ -1,0 +1,12 @@
+{
+  "name": "unslop",
+  "description": "Vendored third-party skill set — three anti-AI-slop guardrails by J. Carter Johnson, weighted by a Reddit analysis of what people actually flag as AI-generated: unslop-ui (websites and UI), unslop-code (source code), unslop-text (prose). Each strips the cues that read as machine-made and forces a deliberate, project-specific choice instead of the model's default. All three are user-invoked only. Upstream: JCarterJohnson/vibecoded-design-tells (MIT).",
+  "version": "1.1.0",
+  "license": "MIT",
+  "author": {
+    "name": "arveekay",
+    "email": "git@arveekay.com"
+  },
+  "homepage": "https://github.com/arveekay-co/agentry/tree/main/plugins/vendor/unslop",
+  "repository": "https://github.com/arveekay-co/agentry"
+}

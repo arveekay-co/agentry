@@ -1,0 +1,12 @@
+{
+  "name": "crew",
+  "description": "Generic capability-tier subagents for reuse across plugins and pipelines — five tiers (minimal, light, balanced, deep, exhaustive) that differ only in the model and effort level each pins, dispatched by name rather than by inferred fit. Declare crew as a dependency to give another plugin's skills a stable roster to dispatch.",
+  "version": "3.1.0",
+  "license": "MIT",
+  "author": {
+    "name": "arveekay",
+    "email": "git@arveekay.com"
+  },
+  "homepage": "https://github.com/arveekay-co/agentry/tree/main/plugins/crew",
+  "repository": "https://github.com/arveekay-co/agentry"
+}
