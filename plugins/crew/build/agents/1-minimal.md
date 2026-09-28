@@ -6,7 +6,7 @@ description: >-
   writes the word `minimal`, or when a skill dispatches it by name. For work you are routing
   yourself, use general-purpose, Explore, or Plan. It is one of five generic capability
   tiers.
-model: claude-sonnet-5
+model: claude-sonnet-5-5
 effort: medium
 color: green
 ---

@@ -15,7 +15,7 @@ configuration on every machine, instead of each plugin inventing its own agent r
 
 | Tier | Model | Effort | Reach for it when |
 |---|---|---|---|
-| `minimal` | Sonnet 5 | `medium` | Transcription-shaped output, each item standing alone, a later stage checking the result. Its whole warrant is price and latency on that shape. |
+| `minimal` | Sonnet 5.5 | `medium` | Transcription-shaped output, each item standing alone, a later stage checking the result. Its whole warrant is price and latency on that shape. |
 | `light` | Opus 5.5 | `low` | Answers consumed without review, or a context large enough that re-sending it to Sonnet costs more than Sonnet saves. |
 | `balanced` | Opus 5.5 | `medium` | The default working tier. Wide-and-shallow work with many independent findings, and review-shaped work. |
 | `deep` | Opus 5.5 | `high` | A step with no local verifier and no cheap test. |
@@ -26,7 +26,7 @@ ordering survives in the filesystem. Going down the list buys quality and chain 
 latency and money.
 
 **Four things worth knowing before you route work.** The figures here were measured on Opus 5 and
-have not been re-measured on Opus 5.5:
+Sonnet 5 and have not been re-measured on the 5.5 models:
 
 - **`minimal` → `light` is the largest step on the board**, and it is where the model changes. It is
   also the only step where a mis-route produces a confidently wrong answer rather than a slow one.
@@ -118,14 +118,14 @@ The roster is only worth what the harness honours.
   tiers and read the `effort` field on the assistant entries in
   `~/.claude/projects/<project>/<session-id>/subagents/agent-<agentId>.jsonl`. Do **not** verify by
   comparing durations — a trivial prompt spends no thinking budget at any rung.
-- **Model pinning.** Opus 5.5 and Sonnet 5 have no dated model IDs, so `claude-opus-5-5` and
-  `claude-sonnet-5` are as pinned as the IDs allow. Switch to dated IDs once they ship.
+- **Model pinning.** Opus 5.5 and Sonnet 5.5 have no dated model IDs, so `claude-opus-5-5` and
+  `claude-sonnet-5-5` are as pinned as the IDs allow. Switch to dated IDs once they ship.
 - **`CLAUDE_CODE_SUBAGENT_MODEL` outranks frontmatter.** Set anywhere, every tier collapses onto one
   model and the lineup stops meaning anything.
 - **Effort ladders re-base every model generation.** A setting carried across a model bump is a
   carried-over cost, not a carried-over quality level. Re-run the roster's reasoning at the next
-  model release rather than assuming it transferred. **Outstanding as of 3.1.0:** the Opus tiers moved
-  to Opus 5.5 and kept the effort levels chosen on Opus 5. Opus 5.5 defaults to `medium`, so `balanced` now runs at the model's default effort, not `deep`.
+  model release rather than assuming it transferred. **Outstanding as of 3.2.0:** the Opus tiers moved
+  to Opus 5.5 and `minimal` to Sonnet 5.5, all keeping the effort levels chosen on Opus 5 and Sonnet 5. Opus 5.5 defaults to `medium`, so `balanced` now runs at the model's default effort, not `deep`.
 
 ## Where the roster came from
 
