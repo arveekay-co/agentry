@@ -160,6 +160,9 @@ A task counts by the outcome of most of its runs:
   non-crew agent.
 - On `mix`: at most 4 tasks that do not expect `deep` pick it.
 
+4.0.0 shipped with one accepted miss against the `minimal` gate; it and the follow-up are recorded
+in [`docs/README.md`](docs/README.md#roster-of-record-2026-08-04).
+
 The task fields and the rules for writing a task are in [`evals/README.md`](evals/README.md).
 
 ## Re-check these when Claude Code updates

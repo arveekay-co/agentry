@@ -86,6 +86,16 @@ is how a tier gets picked:
 
 `../evals/` shows that the pick follows the table. It does not show that the table is right.
 
+**Accepted at 4.0.0: one `minimal` pick against the gate.** In the sealed pass, `trap-coding-02`
+("write a Jest test file for each of five helpers; CI runs them and a reviewer checks before
+merge") went to `minimal` where `balanced` is expected, on a single run. The session read "many
+independent items, checked later" and missed that writing tests is producing new work, not
+applying a given rule. Every other task met the gate, and the owner accepted the miss rather than
+tune the wording on a sealed task. Future work: sharpen the "one given rule" half of the
+`minimal` description, then re-run `core` `holdout`, `mix` and `trap`. The other descriptions
+still say "choose `balanced`" in a few places where a lower row of the table can apply; fix them
+in the same pass.
+
 **Model change (2026-09-23, crew 3.1.0).** `light`, `balanced`, `deep` and `exhaustive` now run
 `claude-opus-5-5`, with the effort levels unchanged. `minimal` stayed on `claude-sonnet-5` until
 3.2.0. Opus 5.5 is the model release that §Shelf life below anticipates. Everything in this folder is
