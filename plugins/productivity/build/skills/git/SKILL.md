@@ -366,8 +366,8 @@ Default (PR): if one main change has a long tail of mechanical follow-up, say wh
 
 ### Plain language
 
-These rules apply to the commit body and the PR body. They come from ASD-STE100 (Simplified
-Technical English). Identifiers, quoted errors, and code keep their exact form.
+These rules apply to the commit body and the PR body. They are based on the principles of
+ASD-STE100 (Simplified Technical English). Identifiers, quoted errors, and code keep their exact form.
 
 - A list item or Test plan step has 20 words or fewer. Any other sentence has 25 or fewer.
 - Write one idea per sentence and one topic per paragraph.
