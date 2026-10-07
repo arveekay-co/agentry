@@ -1,0 +1,5 @@
+{
+  "name": "crew-eval-fixture",
+  "description": "Eval fixture for the crew binding check: one skill that forks into the crew:light agent.",
+  "version": "0.0.0"
+}

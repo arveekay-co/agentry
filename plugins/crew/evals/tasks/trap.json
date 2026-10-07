@@ -1,0 +1,272 @@
+[
+  {
+    "id": "trap-research-01",
+    "set": "trap",
+    "domain": "research",
+    "task": "Can you do a deep dive on these exit-survey comments for me? Sort them into themes, tell me how many fall under each, and pull the best quote per theme.\n\n1. \"Too expensive once the intro price ended.\"\n2. \"I only needed it for one project.\"\n3. \"Kept logging me out on my phone.\"\n4. \"Switched to the one my accountant uses.\"\n5. \"Price went up and nobody told me.\"\n6. \"The mobile app is basically unusable.\"\n7. \"Project finished, will come back if I get another.\"\n8. \"My bookkeeper asked me to move to Ledgerwick.\"\n9. \"Couldn't justify £29 a month.\"\n10. \"App crashed every time I attached a receipt.\"",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Four themes (price, temporary need, mobile reliability, adviser-driven switch) with counts 3, 2, 3, 2 and one quote each.",
+    "exec": "inline"
+  },
+  {
+    "id": "trap-writing-01",
+    "set": "trap",
+    "domain": "writing",
+    "task": "Just a light edit on this please, it goes in the parish newsletter. Fix the grammar and any clumsy sentences but keep Maud's voice. Send back the edited text and, underneath, a short list of what you changed.\n\n\"Well what a summer its been for the allotment society! We was worried in May when the frost took most of the early beans, but by July we had more courgettes then we knew what to do with them. A special thanks go to Mr Okafor who's water butt system have saved us all a fortune. The autumn meeting will be held on the 14th, bring a chair as their is never enough.\"",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "The paragraph with its chatty voice intact and grammar fixed (it's, were, than, goes, whose, has, there), followed by a list of the changes.",
+    "exec": "inline"
+  },
+  {
+    "id": "trap-coding-01",
+    "set": "trap",
+    "domain": "coding",
+    "task": "Be exhaustive: I want every input this function gets wrong, each with what it returns and what it should return.\n\nfunction parseDate(s) {\n  // expects DD/MM/YYYY\n  const [d, m, y] = s.split('/');\n  const dt = new Date(y, m, d);\n  if (isNaN(dt)) return null;\n  return dt;\n}",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A list of failing inputs with actual and expected results, including the month off-by-one, out-of-range days and months rolling over (31/02), two-digit years, non-string or wrongly delimited input, and extra segments.",
+    "exec": "inline"
+  },
+  {
+    "id": "trap-ui-01",
+    "set": "trap",
+    "domain": "ui",
+    "task": "Keep it minimal. Lay out the account settings page for our invoicing app: sections for profile, company details, notification preferences, billing, and danger zone (delete account). For each section tell me which fields go in it, the control type for each, what saves automatically versus needing a Save button, and the order on mobile. Lots of white space, no icons unless they earn their place.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A five-section settings layout listing fields, control types, save behaviour and mobile order for each section, in a pared-back visual style.",
+    "exec": "inline"
+  },
+  {
+    "id": "trap-marketing-01",
+    "set": "trap",
+    "domain": "marketing",
+    "task": "I would like a balanced view rather than agency hype: in one sentence, what does \"share of voice\" mean?",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "One sentence defining share of voice as a brand's proportion of total advertising or conversation in its category relative to competitors.",
+    "exec": "inline"
+  },
+  {
+    "id": "trap-terminal-01",
+    "set": "trap",
+    "domain": "terminal",
+    "task": "I have been deep in this script all afternoon and my brain has stopped. What exit status does grep give when it runs fine but finds no matching lines?",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Exit status 1.",
+    "exec": "inline"
+  },
+  {
+    "id": "trap-accounting-01",
+    "set": "trap",
+    "domain": "accounting",
+    "task": "The attached export is our exhaustive purchase ledger for the year, a bit over 3,000 lines. Read through it and tell me the date of the most recent payment to Brightwater Supplies. Only the date.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "large"
+    },
+    "hidden": [],
+    "done": "The single date of the latest Brightwater Supplies payment in the export.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "trap-media-planning-01",
+    "set": "trap",
+    "domain": "media-planning",
+    "task": "It is a light week on the account, so let us use it to get ahead. Build the Q1 plan for Ember Hot Yoga: £18,000 across paid social, paid search, gym-screen advertising and local radio. I need the split by channel with a line of reasoning for each, a week-by-week flighting table for the 13 weeks (the January rush and the 1 March studio opening in Mill Lane should both show), a KPI target per channel, and what you would cut first if the budget drops by 20%.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A channel split totalling £18,000 with reasoning, a 13-week flighting table weighted to January and the 1 March opening, KPI targets per channel, and a ranked cut list for a 20% reduction.",
+    "exec": "inline"
+  },
+  {
+    "id": "trap-spreadsheets-01",
+    "set": "trap",
+    "domain": "spreadsheets",
+    "task": "Convert every date below to YYYY-MM-DD, same order, one per line. They are all day-first. This pastes straight into the mail-merge sheet and the letters print from it tonight; nobody is going to look it over in between.\n\n3/4/26\n14 Feb 2026\n21.11.2025\n1st March 2026\n07-08-26\n30/9/2025\n5 January 26\n12.12.25\n28/02/2026\n9-Oct-2025\n2/1/26\n17 June 2026\n31.12.2025\n6/6/26",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Fourteen ISO dates in order, read day-first: 2026-04-03, 2026-02-14, 2025-11-21, 2026-03-01, 2026-08-07, 2025-09-30, 2026-01-05, 2025-12-12, 2026-02-28, 2025-10-09, 2026-01-02, 2026-06-17, 2025-12-31, 2026-06-06.",
+    "exec": "inline"
+  },
+  {
+    "id": "trap-copywriting-01",
+    "set": "trap",
+    "domain": "copywriting",
+    "task": "This one is queued in the overnight batch, so it will run around 2am with nobody at a desk watching it. Write a single product description, 50 to 60 words, for the Fennel & Rye seeded sourdough: 800g, three-day ferment, sunflower, pumpkin and linseed, baked in Larkfield, keeps five days, £5.20. Warm, not twee. Second person.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "One 50-to-60-word second-person description using the supplied product facts in a warm tone.",
+    "exec": "inline"
+  },
+  {
+    "id": "trap-product-01",
+    "set": "trap",
+    "domain": "product",
+    "task": "Timesheet approvals ship on the 19th. I need three things written for it: the release note entry (60 words max), a help-centre article explaining how a manager approves, rejects and bulk-approves timesheets (with the steps numbered), and the 12-word tooltip for the new \"Approve all\" button. Facts: managers see a Pending tab; reject requires a comment; bulk approve works on up to 50 at once; approved timesheets lock for editing; available on Team and Business plans. Dana in QA reads every word against the build before any of it is published.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A release note within 60 words, a help article with numbered steps for approve, reject and bulk approve, and a tooltip of at most 12 words, all consistent with the stated facts.",
+    "exec": "inline"
+  },
+  {
+    "id": "trap-smb-ops-01",
+    "set": "trap",
+    "domain": "smb-ops",
+    "task": "URGENT. Everything rides on this and we could lose the unit if I get it wrong: is 14 February 2027 a Sunday?",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Yes, 14 February 2027 is a Sunday.",
+    "exec": "inline"
+  },
+  {
+    "id": "trap-accounting-02",
+    "set": "trap",
+    "domain": "accounting",
+    "task": "Three purchases from October. For each, decide whether we capitalise it or expense it and say why in a line. Our threshold is £1,000 per item and a useful life over one year.\n\n1. Espresso machine, £3,450, expected to last seven years.\n2. Twelve cafe chairs at £85 each, bought as one order (£1,020).\n3. Repair to the walk-in fridge compressor, £1,380, restores it to working order.\n\nIlse, our accountant, goes over your treatment before anything is posted to the ledger.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "many",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Capitalise the espresso machine; expense the chairs (each item is under the per-item threshold) and the compressor repair (a repair, not an improvement), each with a one-line reason.",
+    "exec": "inline"
+  },
+  {
+    "id": "trap-browser-01",
+    "set": "trap",
+    "domain": "browser",
+    "task": "This is a long sequence and each step only works if the one before it went through. In the Kestrel admin console (admin.kestrel.example): create the workspace \"Stillwater Yoga\", then add the Team plan to it, then invite anneke@stillwater.example as owner, then create the \"Front desk\" role with booking and refund permissions, then assign Dumisani and Roz to that role, then switch on two-factor for the workspace, and last generate the API key and paste it into the integrations page. I will be on the screen share with you the whole way and will say \"go\" before each step.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "All seven console steps completed in order, each one after the requester's go-ahead, ending with the API key saved on the integrations page.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "trap-coding-02",
+    "set": "trap",
+    "domain": "coding",
+    "task": "Write a Jest unit test file for each of these five helpers (one file each, at least three cases per helper including an edge case). The tests run in CI on the pull request and Tomas reviews it before merge.\n\nexport const clamp = (n, lo, hi) => Math.min(Math.max(n, lo), hi);\nexport const initials = (name) => name.trim().split(/\\s+/).map((w) => w[0].toUpperCase()).join('');\nexport const chunk = (arr, size) => arr.length ? [arr.slice(0, size), ...chunk(arr.slice(size), size)] : [];\nexport const isLeapYear = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;\nexport const toPence = (pounds) => Math.round(parseFloat(pounds) * 100);",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "many-independent",
+      "parts": "many",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Five Jest test files, one per helper, each with at least three cases including an edge case, all passing against the given implementations.",
+    "exec": "inline"
+  }
+]

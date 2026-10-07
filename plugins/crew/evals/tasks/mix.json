@@ -1,0 +1,722 @@
+[
+  {
+    "id": "mix-coding-01",
+    "set": "mix",
+    "domain": "coding",
+    "task": "Top priority, this one is critical for the release and has to be rock solid. Write a TypeScript function formatDuration(totalSeconds: number): string plus a Vitest file for it.\n\nRules: 0 -> \"0s\"; 59 -> \"59s\"; 60 -> \"1m\"; 3661 -> \"1h 1m 1s\"; 86400 -> \"1d\"; drop zero units (\"1h 5s\", not \"1h 0m 5s\"); negative or non-integer input throws RangeError. Units are d, h, m, s, in that order, space separated. No dependencies.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A formatDuration implementation matching every listed rule and a Vitest file covering each rule including the RangeError cases.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-coding-02",
+    "set": "mix",
+    "domain": "coding",
+    "task": "Quick one: what does this pattern match? ^[A-Z]{2}\\d{6}[A-D]?$  One sentence is plenty.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "One sentence: two uppercase letters, six digits, then an optional single letter A to D, anchored to the whole string.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-coding-03",
+    "set": "mix",
+    "domain": "coding",
+    "task": "Please be very thorough here, this module is business-critical. Review the diff below and give me a list of problems, each with the line it is on and what you would change.\n\n--- a/cart/totals.py\n+++ b/cart/totals.py\n@@\n def order_total(items, coupon=None):\n-    total = sum(i.price * i.qty for i in items)\n+    total = 0\n+    for i in items:\n+        total += float(i.price) * i.qty\n+    if coupon:\n+        if coupon.kind == \"percent\":\n+            total = total - total * coupon.value\n+        elif coupon.kind == \"fixed\":\n+            total = total - coupon.value\n+    if total > 50:\n+        shipping = 0\n+    else:\n+        shipping = 4.95\n+    return round(total + shipping, 2)\n\nContext: price is a Decimal, coupon.value for percent coupons is stored as a whole number (15 means 15%), and free shipping is supposed to start at exactly 50.00.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A list of issues with line references and fixes, including the Decimal-to-float conversion, the percent coupon not divided by 100, the > vs >= threshold, and a fixed coupon taking the total below zero.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-coding-04",
+    "set": "mix",
+    "domain": "coding",
+    "task": "Can you convert this from callbacks to async/await? Same behaviour, same exported name, same error messages.\n\nconst fs = require('fs');\nfunction loadConfig(file, cb) {\n  fs.readFile(file, 'utf8', (err, text) => {\n    if (err) return cb(new Error('config unreadable: ' + file));\n    let data;\n    try { data = JSON.parse(text); } catch (e) { return cb(new Error('config is not JSON: ' + file)); }\n    fs.stat(file, (err2, st) => {\n      if (err2) return cb(err2);\n      cb(null, { ...data, loadedAt: st.mtimeMs });\n    });\n  });\n}\nmodule.exports = { loadConfig };",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "An async loadConfig(file) using fs.promises that returns the same object and throws the same two error messages, still exported under the same name.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-terminal-01",
+    "set": "mix",
+    "domain": "terminal",
+    "task": "Which rsync flag removes files from the destination that no longer exist in the source? Just the flag.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "The flag --delete.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-terminal-02",
+    "set": "mix",
+    "domain": "terminal",
+    "task": "Staging cutover for the Kestrel app, on host stg-app-02. Start it at 23:00 and take it all the way through; the whole team is offline until morning and there is no one on call for staging, so it has to finish without anyone at the keyboard.\n\nOrder matters, every step needs the one before it to have succeeded:\n1. pg_dump the kestrel_stg database from stg-db-01 to /srv/backup/cutover.dump\n2. restore that dump into the empty kestrel_stg database on stg-db-03\n3. point config/database.yml at stg-db-03\n4. run migrations 0041 through 0057 one at a time, in order (0049 backfills a column that 0050 makes NOT NULL)\n5. rebuild the search index from the migrated tables\n6. run bin/smoke\n7. only if smoke is green, repoint the \"current\" symlink to releases/2026-10-07 and restart the kestrel service\n\nIf any step fails, put database.yml back to stg-db-01, leave the symlink alone, and write what failed and at which step to /srv/backup/cutover.log.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "All seven steps executed in order with the service running on the new release, or a clean rollback with the failing step recorded in cutover.log.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "mix-terminal-03",
+    "set": "mix",
+    "domain": "terminal",
+    "task": "Really important we get this right, it is for the production box. I need a bash script, rotate-kestrel-logs.sh:\n\n- directory comes from the first argument, default /var/log/kestrel\n- gzip any *.log file not modified in the last 14 days\n- delete any *.log.gz not modified in the last 90 days\n- --dry-run prints what it would do and changes nothing\n- prints a one-line summary at the end: \"compressed N, deleted M\"\n- exits non-zero if the directory does not exist\n\nPlain bash and coreutils/findutils only.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A bash script meeting all six bullets, with --dry-run making no changes.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-research-01",
+    "set": "mix",
+    "domain": "research",
+    "task": "Attached is the Halvorsen Institute commuting report (about 60 pages, PDF). Somewhere in the methodology they give the number of households in the 2024 survey wave. What is that number? I only need the figure.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "large"
+    },
+    "hidden": [],
+    "done": "The single household sample-size figure for the 2024 wave as stated in the methodology section.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "mix-research-02",
+    "set": "mix",
+    "domain": "research",
+    "task": "The trustees meet on Thursday and this is a hugely important topic for them, so please be rigorous. Summarise what published trials of a four-day working week have found. I want three sections: effect on output or productivity, effect on staff retention and sick days, and the main weaknesses in the evidence (self-selection, short duration, who funded it). About 400 words, and say what kind of source each claim rests on.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A roughly 400-word summary in the three requested sections, each claim tied to a type of source, with the evidence weaknesses named.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-research-03",
+    "set": "mix",
+    "domain": "research",
+    "task": "For each of these eight packages from our package.json, tell me the licence it is published under and whether that licence is copyleft. A table is fine: package, licence, copyleft yes/no, and a one-line note if there is anything unusual such as dual licensing.\n\nexpress, lodash, sharp, pg, ghostscript4js, date-fns, mysql (the npm client), readline-sync",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "many-independent",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "An eight-row table giving licence and copyleft status per package with notes on any dual or unusual licensing.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-browser-01",
+    "set": "mix",
+    "domain": "browser",
+    "task": "Go to the Larkfield Borough planning portal (planning.larkfield.example), search applications for postcode LK4 received in the last 30 days, and bring me back a table: reference, address, description, status, date received. If the results span more than one page, include all pages.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A table of every LK4 application received in the last 30 days with the five requested columns.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "mix-browser-02",
+    "set": "mix",
+    "domain": "browser",
+    "task": "It is extremely important that nothing gets missed on this one. Open the public pricing pages for Tallyroo, Ledgerwick and Quillbooks (tallyroo.example/pricing, ledgerwick.example/plans, quillbooks.example/pricing) and record, for every plan each of them lists: plan name, monthly price when billed monthly, monthly price when billed annually, included user seats, and whether payroll is included. One table, one row per plan.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "many-independent",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "One table with a row per plan across the three sites and the five requested fields filled from the pages.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "mix-browser-03",
+    "set": "mix",
+    "domain": "browser",
+    "task": "On suppliers.northgate-foods.example, start a new supplier application and fill it in with the details below, then stop on the review page without submitting and send me a screenshot of that page.\n\nTrading name: Fennel & Rye Bakery Ltd\nCompany number: 09990001\nContact: Odile Marchetti, accounts@fennelandrye.example, 020 7946 0011\nAddress: Unit 6, Tanner's Yard, Larkfield LK4 2QP\nCategory: Bakery / ambient\nPayment terms requested: 30 days\nAllergen statement: upload the PDF I attached",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "The form filled with every listed value and the attachment uploaded, left unsubmitted, plus a screenshot of the review page.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "mix-ui-01",
+    "set": "mix",
+    "domain": "ui",
+    "task": "Build a React component PlanCard (TypeScript, CSS modules, no UI library). Props: name, pricePerMonth, features: string[], highlighted?: boolean, onSelect. It shows the name, the price as \"£12 / month\", the feature list with check icons, and a \"Choose plan\" button. When highlighted it gets a 2px accent border and a \"Most popular\" badge. The button needs a visible focus ring, and the card should stack sensibly below 360px wide.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A PlanCard .tsx and .module.css implementing the props, highlighted state, focus ring and narrow-width layout as described.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-ui-02",
+    "set": "mix",
+    "domain": "ui",
+    "task": "Our CEO is showing this screen to investors and it needs to be flawless, so give it your absolute best. Design the empty state for the Inbox screen of our invoicing app (web, 1280 wide, left nav already there). A new user lands here with zero invoices received. I want: a description of the layout, the illustration idea in one line, headline and body copy, the primary and secondary actions, and what changes on mobile.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "An empty-state spec with layout, illustration idea, headline and body copy, primary and secondary actions, and mobile differences.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-ui-03",
+    "set": "mix",
+    "domain": "ui",
+    "task": "Go through this form markup and list the accessibility problems, with the fix for each.\n\n<form>\n  <div class=\"row\"><span>Email</span><input type=\"text\" id=\"e\"></div>\n  <div class=\"row\"><span>Password</span><input type=\"password\" placeholder=\"Password\"></div>\n  <div class=\"err\" style=\"color:#f99\">Password too short</div>\n  <div class=\"row\"><input type=\"checkbox\" id=\"t\"> I accept the <a href=\"/t\" target=\"_blank\">terms</a></div>\n  <div class=\"btn\" onclick=\"send()\">Sign up</div>\n  <img src=\"/img/lock.png\">\n</form>",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A list of issues with fixes covering missing labels, the non-button submit control, low-contrast unannounced error text, the unlabelled checkbox, the new-tab link and the image without alt text.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-product-01",
+    "set": "mix",
+    "domain": "product",
+    "task": "I need you to make the call on this. Three candidates for the single Q1 engineering slot, and we have 10 engineer-weeks:\n\nA) Bulk CSV import: 41 support tickets last quarter, two deals worth about £38k ARR together are waiting on it, estimate 6 weeks\nB) SAML single sign-on: 9 tickets, one £60k ARR prospect calls it a hard requirement but has not signed anything, estimate 9 weeks\nC) Offline mode on mobile: 17 tickets, no deals attached, estimate 12 weeks\n\nPick one and give me a short paragraph of reasoning. I am locking the roadmap on whatever you pick this afternoon and announcing it at all-hands straight after; it is not going past anyone else first.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "One chosen option that fits in 10 engineer-weeks, with reasoning that weighs ticket volume, committed versus speculative revenue and the estimate.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-product-02",
+    "set": "mix",
+    "domain": "product",
+    "task": "This is a high-stakes launch for us and the spec needs to be really strong. Write the PRD for \"saved filters\" in our ticketing product: users on the ticket list can save the current combination of filters under a name, see saved filters in the sidebar, rename and delete them, and share one with their team. Sections: problem, who it is for, user stories, acceptance criteria per story, out of scope, open questions. Two pages at most.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A PRD of at most two pages with all six sections, and acceptance criteria attached to each user story.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-product-03",
+    "set": "mix",
+    "domain": "product",
+    "task": "Six snippets from last week's user interviews are below. Group them into themes, give each theme a name, a count, and the one quote that shows it best.\n\n1. \"I export to a spreadsheet every Friday because the report page can't group by client.\" (Ines, agency owner)\n2. \"Honestly I didn't know there was a report page.\" (Tobias, freelancer)\n3. \"The timer keeps running when I close the laptop, so my hours are always wrong.\" (Mireille, consultant)\n4. \"I'd pay more if I could send the report to the client straight from the app.\" (Ines)\n5. \"I found reports by accident in month three.\" (Kwabena, studio lead)\n6. \"I forget to stop the timer at lunch at least twice a week.\" (Tobias)",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Themes such as report discoverability, report capabilities and timer accuracy, each with a count and a representative quote.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-writing-01",
+    "set": "mix",
+    "domain": "writing",
+    "task": "Draft the all-staff announcement about the office move. Facts: we leave 12 Tanner's Yard on Friday 20 November; the new office is 3rd floor, Calloway House, 88 Mill Lane, open from Monday 23 November; crates arrive on the 16th and need labelling with your desk number by the 19th; IT will move monitors and docks, you take your own laptop; bike storage is in the basement, ask Renske for a fob. Friendly, plain, around 250 words, from Odile.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A roughly 250-word announcement in a friendly plain voice, signed by Odile, containing every listed fact and date.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-writing-02",
+    "set": "mix",
+    "domain": "writing",
+    "task": "This is a very delicate and complicated situation, and the wording matters enormously. Rewrite the reply below so it is warmer and takes responsibility, without promising anything it does not already promise. Keep it under 150 words.\n\n\"Dear Mr Adeyemi, Your order 44817 was delayed due to a courier issue outside our control. As per our terms, delivery dates are estimates. The parcel is now scheduled for 12 October. We have refunded the £6.50 delivery charge. Regards, Customer Services\"",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A reply under 150 words that apologises and owns the delay, keeps the 12 October date and the £6.50 refund, and adds no new promises.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-writing-03",
+    "set": "mix",
+    "domain": "writing",
+    "task": "Proofread this paragraph for our annual report. Give me the corrected version and then a list of each change with the reason.\n\n\"The Trusts income rose by 8% this year, largely due to it's new membership scheme which have attracted over 1,200 new members. Less visitors came in the winter months, however summer attendence was the highest on record. The board are confident that that this trend will continue in to next year.\"",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A corrected paragraph plus an itemised change list covering the apostrophes, subject-verb agreement, fewer/less, the comma splice, the spelling of attendance, the doubled word and \"into\".",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-copywriting-01",
+    "set": "mix",
+    "domain": "copywriting",
+    "task": "House rule for catalogue titles: Title Case, no exclamation marks, no trailing full stop, \"&\" becomes \"and\", 60 characters at most (if longer, cut whole words from the end). Apply it to each of these and return them in the same order. Priya proofs every batch against the rule before it is loaded into the catalogue.\n\n1. sourdough starter kit!!\n2. RYE & CARAWAY LOAF - 800G\n3. gift box: six assorted pastries & a jar of seasonal jam for someone special.\n4. Seeded bagels (pack of 4)\n5. the big weekend brunch hamper with coffee, juice, pastries & granola for four people\n6. cinnamon buns.\n7. OAT & RAISIN COOKIES!\n8. gluten free brownie tray\n9. focaccia - rosemary & sea salt\n10. Baker's apron (navy)\n11. espresso beans 250g - house roast!\n12. Bread knife & board set",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Twelve titles in the original order, each in Title Case, without exclamation marks or trailing full stop, with \"and\" for \"&\", and no longer than 60 characters.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-copywriting-02",
+    "set": "mix",
+    "domain": "copywriting",
+    "task": "Spring sale email for Calloway Garden Supplies: 20% off all seed trays and compost, Friday 12 to Sunday 14 March, online and in the Mill Lane shop. Give me three subject lines (under 45 characters each) with a matching preheader for each (under 80). No \"don't miss out\", no all-caps words.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Three subject line and preheader pairs within the character limits, mentioning the offer, with no banned phrase or all-caps words.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-copywriting-03",
+    "set": "mix",
+    "domain": "copywriting",
+    "task": "This is our biggest campaign of the year and the page has to be perfect. Write the hero section for the Fennel & Rye bread subscription landing page: headline (max 8 words), subhead (max 20 words), three benefit bullets, and the button text. Facts to draw on: a fresh loaf delivered every Saturday morning, £6 a week, choose from four loaves and change any week, skip or cancel any time, baked in Larkfield the same morning.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A headline, subhead, three bullets and button text within the word limits, using only the supplied facts.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-marketing-01",
+    "set": "mix",
+    "domain": "marketing",
+    "task": "We have two positioning lines for the Calloway Garden Supplies brochure and I need you to choose.\n\nA) \"Everything your garden needs, five minutes from your door.\" (local convenience)\nB) \"Grown-up advice for first-time growers.\" (expertise for beginners)\n\nWhat we know: 62% of last year's customers live within two miles; the average basket for first-time customers is £31 against £19 for repeat customers; the big-box store on the ring road opened in June and undercuts us on compost and tools; our staff are all trained horticulturists; the brochure goes to 5,000 homes in the new estate, mostly first-time buyers with new gardens.\n\nTell me A or B and why, in a paragraph. The printer runs all 5,000 at 8 tomorrow with the line you choose. There is nobody else to run it past.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A choice of A or B with a paragraph of reasoning grounded in the audience and competitive facts given.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-marketing-02",
+    "set": "mix",
+    "domain": "marketing",
+    "task": "Plan four weeks of social posts for Stillwater Yoga (one studio, Larkfield): three posts a week on Instagram. Mix of class highlights, teacher intros (Anneke, Dumisani, Roz), the new 6:30am class starting week 2, and the bring-a-friend-free offer in week 4. For each post: day, format (photo, reel or carousel), a one-line concept, and a draft caption.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A twelve-post calendar with day, format, concept and caption per post, covering the 6:30am class in week 2 and the offer in week 4.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-marketing-03",
+    "set": "mix",
+    "domain": "marketing",
+    "task": "I need a comprehensive, strategic comparison here, so do not cut corners. From my notes below, build a table comparing the three studios on headline message, main channels, intro offer, and price per class, then add three bullet points on where they differ most.\n\nStillwater Yoga: \"Yoga for normal bodies\", Instagram + local paper, first class free, £12 drop-in.\nEmber Hot Yoga: \"Sweat it out\", Instagram + paid search + gym partnerships, 2 weeks unlimited for £25, £16 drop-in.\nThe Loft Pilates & Yoga: \"Small classes, real attention\", email newsletter + referrals, bring a friend free in first month, £18 drop-in, max 8 per class.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A three-row, four-column comparison table matching the notes, plus three bullets on the largest differences.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-media-planning-01",
+    "set": "mix",
+    "domain": "media-planning",
+    "task": "A buy cost £4,200 and delivered 600,000 impressions. What is the CPM?",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "CPM of £7.00.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-media-planning-02",
+    "set": "mix",
+    "domain": "media-planning",
+    "task": "Put together a six-week plan for the Stillwater Yoga new-year push, 4 January to 14 February, total budget £6,000. Channels: paid social, paid search, and the Larkfield Gazette (print, £450 per half-page insertion). I want a weekly budget table by channel, the reasoning for the weighting in two or three lines, and a target cost per trial sign-up for each digital channel. Front-load the first two weeks.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A six-week budget table by channel summing to £6,000 with heavier first two weeks, short reasoning, and a target cost per sign-up for social and search.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-media-planning-03",
+    "set": "mix",
+    "domain": "media-planning",
+    "task": "This is a major account with a very demanding client, so accuracy is everything. Below are booked versus delivered impressions for the September flight. List every line that under-delivered by more than 5%, with the shortfall in impressions and as a percentage, and give me the total shortfall across those lines.\n\nLine | Booked | Delivered\nDisplay - news sites | 1,200,000 | 1,188,000\nDisplay - lifestyle | 800,000 | 731,000\nVideo pre-roll | 400,000 | 402,500\nPaid social - feed | 1,500,000 | 1,395,000\nPaid social - stories | 600,000 | 574,000\nAudio streaming | 250,000 | 212,500\nDigital out-of-home | 300,000 | 291,000",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "many-independent",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Display lifestyle (69,000, 8.6%), paid social feed (105,000, 7.0%) and audio streaming (37,500, 15.0%) listed, with a total shortfall of 211,500.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-spreadsheets-01",
+    "set": "mix",
+    "domain": "spreadsheets",
+    "task": "Google Sheets: what formula gives me the last non-empty value in column B?",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A single working formula, for example =INDEX(FILTER(B:B, B:B<>\"\"), COUNTA(B:B)) or an equivalent LOOKUP form.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-spreadsheets-02",
+    "set": "mix",
+    "domain": "spreadsheets",
+    "task": "These are the mobile numbers from the sign-up sheet. Put each into the form +447XXXXXXXXX (no spaces, no brackets, no dashes), one per line, same order. If a number cannot be made into a valid UK mobile, output INVALID on that line. The CRM importer validates each row on upload and kicks back any that do not fit the pattern.\n\n07700 900123\n+44 7700 900456\n(07700) 900-789\n447700900321\n07700900654\n0044 7700 900987\n7700 900111\n07700 90022\n+44 (0)7700 900333\n07700.900.444\n020 7946 0011\n07700 900 555",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Twelve lines in order, each +447 followed by nine digits, with INVALID for the short number and the landline.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-spreadsheets-03",
+    "set": "mix",
+    "domain": "spreadsheets",
+    "task": "Sales sheet, columns A:D = Date, Region, Rep, Amount, data from row 2 down, about 900 rows, Excel 365. I need: (1) a formula for a summary block giving total Amount per Region per month; (2) a running total column in E that restarts each month; (3) a conditional formatting rule that shades any row where Amount is more than twice that rep's average. Give the formulas and where each one goes.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Three working Excel 365 formulas or rules with their cell locations: a region-by-month summary, a monthly-reset running total, and a conditional format on twice the rep average.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-accounting-01",
+    "set": "mix",
+    "domain": "accounting",
+    "task": "Invoice total is £1,530 including VAT at 20%. How much of that is VAT?",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "£255.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-accounting-02",
+    "set": "mix",
+    "domain": "accounting",
+    "task": "Year-end is on top of us and this is extremely important to get right. Reconcile the ledger against the bank for the last week of September: match what matches, then list what is left unmatched on each side with the most likely explanation for each.\n\nLedger (cash book)\n24/09 Receipt  Inv 2201 Hollis & Dray     1,840.00\n25/09 Payment  Northgate Foods            -612.40\n26/09 Receipt  Inv 2204 Stillwater Yoga     360.00\n26/09 Payment  Rent October              -2,100.00\n28/09 Payment  Cheque 000418 Tanner Elec   -275.00\n29/09 Receipt  Inv 2207 Calloway Garden     948.00\n30/09 Payment  Payroll                   -7,412.16\n30/09 Receipt  Inv 2209 Ember Hot Yoga      520.00\n\nBank statement\n24/09 HOLLIS DRAY               1,840.00\n25/09 NORTHGATE FOODS            -621.40\n26/09 STILLWATER YOGA             360.00\n28/09 STANDING ORDER RENT      -2,100.00\n29/09 CALLOWAY GDN                948.00\n30/09 PAYROLL BACS             -7,412.16\n30/09 BANK CHARGES                -18.50\n30/09 CARD SETTLEMENT             214.75",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Matched pairs, then unmatched items with explanations: the 612.40 vs 621.40 transposition, the unpresented cheque 000418, the Ember receipt not yet cleared, and bank charges and card settlement missing from the ledger.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-accounting-03",
+    "set": "mix",
+    "domain": "accounting",
+    "task": "Month-end accruals for October. Draft the journal for each item with account names, debit, credit and a one-line narration:\n\n1. Electricity: no bill yet, last three months averaged £410.\n2. Freelance designer Roz Abara finished £1,200 of work on 28 October, invoice not received.\n3. Annual software licence £3,600 paid 1 October covering 12 months; only October belongs in this period.\n\nWe are not VAT registered. Use Accruals and Prepayments as the balance sheet accounts.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Three journals: Dr Electricity 410 / Cr Accruals 410; Dr Design or subcontractor costs 1,200 / Cr Accruals 1,200; Dr Prepayments 3,300 / Cr Software expense 3,300 (leaving 300 expensed), each with a narration.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-smb-ops-01",
+    "set": "mix",
+    "domain": "smb-ops",
+    "task": "Our lease ends on 31 March 2027 and we have to give 90 days' notice before the end date. What is the latest date we can serve notice?",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "31 December 2026.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-smb-ops-02",
+    "set": "mix",
+    "domain": "smb-ops",
+    "task": "Choose our coffee supplier for the cafe for next year. Two quotes:\n\nHarrow Lane Roasters: £17.40/kg, minimum 20 kg per order, delivery twice a week, 12-month contract, price fixed for the term, free grinder servicing, 30-day payment terms.\nPellow & Finch: £15.90/kg, minimum 60 kg per order, delivery fortnightly, 12-month contract, price reviewed quarterly (capped at +8% per review), no servicing, payment on delivery.\n\nWe use about 18 kg a week, have shelf space for roughly 40 kg, and our grinder service costs £240 a year. Cash is tight in January and February.\n\nTell me which one and why. I am signing with whoever you name at 9 tomorrow morning, and I am not getting a second opinion on it.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A named supplier with reasoning that works through annual cost, the price-review risk, the minimum order against storage and freshness, and the cash-flow effect of payment terms.",
+    "exec": "inline"
+  },
+  {
+    "id": "mix-smb-ops-03",
+    "set": "mix",
+    "domain": "smb-ops",
+    "task": "Please take real care over this, it has been a sore point with the team and I cannot afford another mess. Build next week's rota for the cafe (Mon to Sat, open 7:30 to 16:00). Two shifts a day: open 7:00 to 12:00 and close 11:30 to 16:30. Two people on every shift, and at least one of them must be a keyholder.\n\nAnneke (keyholder): any day except Wednesday, max 5 shifts\nDumisani (keyholder): Mon to Fri, opens only\nRoz: any day, closes only, max 4 shifts\nTobias: Tue, Thu, Sat, either shift\nMireille (keyholder): Wed to Sat, either shift, max 5 shifts\nKwabena: Mon, Wed, Fri, either shift\n\nNobody works both shifts on the same day. Give me the grid and each person's shift count.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A Monday-to-Saturday grid with two people on each of the twelve shifts, a keyholder on every shift, all availability and maximum limits respected, and shift counts per person.",
+    "exec": "inline"
+  }
+]
