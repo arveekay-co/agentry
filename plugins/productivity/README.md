@@ -10,10 +10,11 @@ commands with `allowed-tools`, and Codex supports neither.
 | `/productivity:git branch [name] [extra context]` | Creates a branch at the current commit and switches to it. A valid name you give is used as given; with no name, one is drafted from the context as a Conventional Branch name. Staged, unstaged, and untracked files stay as they are. |
 | `/productivity:git pr [base] [--update\|--new] [--ready] [extra context]` | Pushes the current branch and opens a draft pull request on GitHub or Bitbucket Cloud into **the branch it was cut from**, not `main` by default. The title and the PR body come from the commits and the diff. On `main`, `master`, or `develop` it creates a branch first, and the branch you were on becomes the base. If a PR is already open on the branch, the run stops and gives you the choice. |
 | `/productivity:git merge <local\|host> [branch] --into <base> --squash\|--merge-commit` | Merges a branch into its base: `local` in this repository, `host` through its open PR on GitHub or Bitbucket Cloud. The merge runs only from this command typed in full; anything less prints a plan. |
-| `/productivity:speak-human` | Sets a standing rule for the rest of the session: answer as if the reader just walked in — plain words first, every identifier glossed, every instruction runnable without a decision. |
+| `/productivity:clarify speak` | Sets a standing rule for the rest of the session: answer for an engineer who has lost the context. The answer comes first, every name says what it does, every instruction runs without a decision, and the sentences are short and literal. |
+| `/productivity:clarify write <file>` | Rewrites the prose of one file in place to the same rules. Facts, code, commands, headings, and links stay as they are. It does not stage or commit. |
 
-**The `productivity:` prefix is required.** Claude Code namespaces a plugin's skills and commands
-under its plugin name, so a bare `/speak-human` is an unknown command.
+**Type the `productivity:` prefix.** Claude Code registers a plugin's skills under its plugin name.
+A bare `/git` or `/clarify` reaches the skill only while no other command has that name.
 
 You don't have to type `git`. Claude also runs it when you ask in plain words ("commit this", "start
 a branch for this fix", "open a PR") and when its own task reaches a commit, branch, or PR step.
@@ -28,7 +29,7 @@ What gets committed: the skill itself never stages files. When you ask in plain 
 staged, Claude stages the changed files you mean first and names them. When some files are staged,
 only those are committed. A typed `/productivity:git commit` with nothing staged stops and asks you
 to stage.
-`speak-human` runs only when you type it.
+`clarify` runs only when you type it. See [Plain language](#plain-language).
 
 ## Install
 
@@ -225,8 +226,57 @@ The skill follows the [Agent Skills](https://agentskills.io/specification) layou
 
 Each script prints its usage with `--help`.
 
-The generated prose follows ASD-STE100 (Simplified Technical English) sentence rules: short
+The generated prose uses sentence rules based on ASD-STE100 (Simplified Technical English): short
 sentences, the active voice, and one term for one thing.
+
+## Plain language
+
+`clarify` has two modes, and it runs only from a command that you type.
+
+**`/productivity:clarify speak`** holds every later reply in the session to one set of rules. The
+reader is an engineer who switches between tasks and remembers none of the file names, record IDs,
+or earlier decisions. A reply starts with the subject and the answer. Each name says what it does
+the first time it appears. Each instruction names the file, the place, the change, and how to know
+that it worked. Other text after `speak` is ignored.
+
+**`/productivity:clarify write <file>`** rewrites the prose of one file in place. The path can
+contain spaces. The run keeps the facts, the headings, the tables, the links, and the line wrap of
+the file, and it copies code, commands, and quoted text character for character. In a source file
+it changes only the comments. It divides a step that has several actions. It refuses a missing
+file, a binary file, a data file, a generated file, a license, and text that is not in English.
+It does not look at the git state of the file, and it does not stage or commit. Review the result
+with `git diff`. A write run does not start speak mode, and it does not end one. Type the
+`productivity:` prefix for speak mode: the hook that keeps speak mode after a compaction looks for
+the full name `/productivity:clarify speak`.
+
+The rules are in [`build/skills/clarify/SKILL.md`](build/skills/clarify/SKILL.md). The most
+important one comes first: the meaning outranks every style rule. A sentence that is too long is
+divided, and no fact, condition, or word of certainty (`may`, `must`, "usually") is removed to
+make it shorter.
+
+### Speak mode after a compaction
+
+Claude Code puts back only part of a skill's text after it compacts the context, so the plugin
+ships two hooks ([`build/hooks/hooks.json`](build/hooks/hooks.json)) that run
+[`build/scripts/clarify-speak.sh`](build/scripts/clarify-speak.sh):
+
+- When you type `/productivity:clarify speak`, the script records the session. The record is an
+  empty file under the plugin's data directory, and the script deletes records older than 30 days.
+- After each compaction, the script puts a short form of the rules back into the context, for a
+  recorded session only. In any other session both hooks do nothing.
+
+The script needs bash and the standard tools `sed`, `grep`, and `find`. Speak mode has no off
+switch: it ends with the session.
+
+### ASD-STE100
+
+The sentence rules are based on the principles of ASD-STE100 Simplified Technical English: short
+sentences, one instruction in each sentence, the active voice, simple tenses, one name for one
+thing, and no semicolons. The skill is not an STE checker and its output is not STE. It has no
+STE dictionary, and it keeps words that STE replaces, such as `may` and `should`, because
+their difference is a fact in software writing. ASD-STE100 is a copyright and a trademark of ASD,
+Brussels, which gives the standard free of charge at [asd-ste100.org](https://www.asd-ste100.org/).
+ASD does not endorse this plugin.
 
 ## Limits
 
@@ -332,11 +382,56 @@ when every run of every case passed.
 To add a case, add an entry to `evals/cases.mjs`. If it needs a new starting repository, add a
 builder function to [`evals/fixtures.sh`](evals/fixtures.sh).
 
+### `clarify`
+
+[`evals/clarify/`](evals/clarify/) tests `clarify`. Each run copies a small fictional project
+([`fixtures/project/`](evals/clarify/fixtures/project/)) to a throwaway directory and runs one
+case in one arm. An arm is a way to ask: with no instruction (`none`), with the text of the
+`speak-human` command that `clarify` replaced, or with `clarify`. The other arms show whether
+the skill changes anything, and whether it is as good as what it replaced.
+
+Three layers check each result:
+
+- [`lint.mjs`](evals/clarify/lint.mjs) counts the sentence rules. A word limit fails a text only
+  as a rate, because the skill lets the meaning outrank a limit.
+- [`facts.mjs`](evals/clarify/facts.mjs) checks that exact text and numbers survive, and that
+  each fact a case plants is still there with its condition and its certainty.
+- [`judge.mjs`](evals/clarify/judge.mjs) asks a model whether the text keeps the meaning of its
+  source or of the answer key. A change of meaning fails the run.
+
+The judge also says which of two texts serves the reader better, in both orders, and only two
+verdicts that agree count. This verdict is advisory and never fails a run. The judge is Claude and
+it reads text that Claude wrote, so it can prefer the model's default style (compact, idiomatic,
+several ideas in a sentence) to the rules. The rules are the measure, because they are what makes
+the text easier for a person to read.
+
+[`cases.mjs`](evals/clarify/cases.mjs) lists the cases. `speak` cases grade a reply against an
+answer key. `persist` cases grade a reply after seven turns of other work and after a real
+compaction. `write` cases rewrite a document that breaks the rules on purpose. `mechanics`
+cases check the arguments, the refusals, and the speak record.
+
+```bash
+node --test "plugins/productivity/evals/clarify/*.test.mjs"            # the checkers' own tests, not in the gate
+node plugins/productivity/evals/clarify/judge.mjs --calibrate           # the judge against samples with a known verdict
+node plugins/productivity/evals/clarify/run.mjs --tag mechanics         # one tag: speak, write, persist, mechanics
+node plugins/productivity/evals/clarify/run.mjs --case write-findings --runs 1
+node plugins/productivity/evals/clarify/run.mjs                         # every case and arm, 3 runs each
+```
+
+Run the calibration after any change to the judge's instructions, and trust the judge only when
+every sample has the expected verdict. The runner prints the number of sessions and judge calls
+before it starts. It keeps every transcript and every graded text under `.tmp/clarify-evals/`,
+with a `report.md`. It exits 0 only when the `clarify` arm passes every rule check and every
+meaning check in every run. The report also gives the rule compliance of each arm.
+
+Read the graded texts, not only the counts. When a text reads wrong and the checks passed, add the
+missing fact to the case, or a sample to [`calibration.mjs`](evals/clarify/calibration.mjs).
+
 ## Maintaining it
 
 Components live under [`build/`](build/); everything else in this directory is repo-side and is not
 fetched by the marketplace. Editing, versioning, and releasing follow the standard plugin flow in
 [`plugins/README.md`](../README.md) — bump `version` in
 [`build/.claude-plugin/plugin.json`](build/.claude-plugin/plugin.json) per semver, and merging to
-`main` triggers the release. Re-run the evals after changing the skill. The shipped scripts' tests
+`main` triggers the release. Re-run the evals after changing a skill. The shipped scripts' tests
 that the gate runs live in [`scripts/test/`](../../scripts/test/).

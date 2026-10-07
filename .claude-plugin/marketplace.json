@@ -26,7 +26,7 @@
         "path": "plugins/productivity/build",
         "ref": "productivity--stable"
       },
-      "description": "Day-to-day workflow helpers for a Claude Code session. Commit staged work with a Conventional Commits message, create branches with Conventional Branch names, open a pull request against the branch it was cut from, merge a branch by the main/develop workflow on a command you type, and hold a session to plain, immediately executable answers. Depends on crew for the subagent that reads large changes."
+      "description": "Day-to-day workflow helpers for a Claude Code session. Commit staged work with a Conventional Commits message, create branches with Conventional Branch names, open a pull request against the branch it was cut from, merge a branch by the main/develop workflow on a command you type, and hold a session, or rewrite a file, to plain, self-contained language based on Simplified Technical English. Depends on crew for the subagent that reads large changes."
     },
     {
       "name": "unslop",
