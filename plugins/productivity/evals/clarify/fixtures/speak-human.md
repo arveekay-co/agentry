@@ -1,7 +1,3 @@
----
-description: "Standing session rule — answer me as if I just walked in: plain, specific, immediately executable"
-disable-model-invocation: true
----
 
 # Speak human
 
