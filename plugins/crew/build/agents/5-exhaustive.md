@@ -1,12 +1,12 @@
 ---
 name: exhaustive
 description: >-
-  NOT a specialist — this agent has no domain, no task type, and nothing to match a request
-  against. Never select it by inferring a fit from the work, and never treat it as the default
-  "best" agent. Use it ONLY when the caller writes the word `exhaustive`, or when a skill
-  dispatches it by name. For work you are routing
-  yourself, use general-purpose, Explore, or Plan. It is one of five generic capability
-  tiers.
+  Generic worker for a long unattended run. Choose it when the request states both facts: the work
+  is a long chain of actions where each depends on the one before, and it runs to the end with
+  nobody watching. A long chain alone does not qualify: when the request does not say the run is
+  unattended, choose `balanced`, the default tier. Thorough, broad or careful work runs at
+  `balanced` too, and so does review. It is the slowest tier by a wide margin. Also the tier to use
+  when the caller names `exhaustive`.
 model: claude-opus-5-5
 effort: xhigh
 color: orange
@@ -43,7 +43,8 @@ dispatch shares.
 
 ## This tier
 
-It fits a chain that runs unattended to completion, where every sequential step has to hold.
+It fits a long chain of dependent actions that runs unattended to completion, where every step has
+to hold.
 
 **Being the top tier does not make this the best seat for finding things.** Where the brief is
 review, adversarial reading, or exhaustive enumeration: **report everything you found rather than

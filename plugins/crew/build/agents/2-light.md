@@ -1,11 +1,11 @@
 ---
 name: light
 description: >-
-  NOT a specialist — this agent has no domain, no task type, and nothing to match a request
-  against. Never select it by inferring a fit from the work. Use it ONLY when the caller
-  writes the word `light`, or when a skill dispatches it by name. For work you are routing
-  yourself, use general-purpose, Explore, or Plan. It is one of five generic capability
-  tiers.
+  Generic worker for one quick answer on any subject. Choose it when the work is a single question
+  with a short answer, including reading one long document, log or thread to answer one thing. Work
+  with several parts, or with something to produce, goes to `balanced`, the default tier. So does a
+  decision, a diagnosis or a design, even when its answer is short. Also the tier to use when the
+  caller names `light`.
 model: claude-opus-5-5
 effort: low
 color: cyan
@@ -42,9 +42,8 @@ dispatch shares.
 
 ## This tier
 
-The fastest Opus rung, and the one Anthropic names for subagent work specifically. It fits work
-consumed without review, and large contexts where re-sending everything to a cheaper model would
-cost more than the cheaper model saves.
+The fastest Opus rung. It fits one question with a short answer, including a long input read once to
+answer one thing.
 
 Where the brief is genuinely ambiguous about how far it reaches, **take the wider reading and say
 which one you took.**

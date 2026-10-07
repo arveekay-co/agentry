@@ -1,0 +1,976 @@
+[
+  {
+    "id": "core-holdout-coding-01",
+    "set": "core",
+    "split": "holdout",
+    "domain": "coding",
+    "task": "Migrate date handling in the ledgerline monorepo off the chronokit library onto the built-in Temporal API. Go package by package in dependency order - core, then billing, then reports, then web - because each package's types feed the next one; don't start a package until the previous one's test suite passes. After each package, add a changelog entry and commit on the branch temporal-migration.\n\nI'm kicking this off before I leave on Friday and nobody will be at a keyboard until Monday, so there is no one to ask along the way. Where something is ambiguous, take the conservative option, write it down in MIGRATION_NOTES.md and keep going until all four packages are green.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "All four packages migrated in order with passing suites, one commit and changelog entry per package, and MIGRATION_NOTES.md listing every judgment call.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-holdout-terminal-01",
+    "set": "core",
+    "split": "holdout",
+    "domain": "terminal",
+    "task": "On the staging host stg-02: take a full dump of the orders Postgres database, upgrade the cluster from 14 to 16 with pg_upgrade, reinstall the extensions listed in ~/extensions.txt, run ~/bin/analyze_all.sh, re-point the app's DATABASE_URL in /etc/orders/env at the new cluster, restart the service and finish with ~/bin/smoke.sh. Every step only makes sense if the one before it worked, so verify each before moving on, and if pg_upgrade's check fails restore from the dump and stop.\n\nThe job runner fires this at 02:00 while the whole team is asleep and there is no on-call for staging - it has to get from the first step to the last by itself. Write everything it did to ~/upgrade-<date>.log.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Cluster upgraded to 16 (or cleanly restored from the dump), app re-pointed, smoke script passing, and a step-by-step log on the host.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-holdout-browser-01",
+    "set": "core",
+    "split": "holdout",
+    "domain": "browser",
+    "task": "Walk the whole sign-up-to-first-invoice journey on our staging site (app.stg.tallyfern.example) in a real browser: register a new workspace, pick up the confirmation email from the staging mailbox and follow the link, complete the five-screen onboarding wizard, create a client, create a project under that client, log two hours against the project, generate an invoice from the logged time and download the PDF. Each screen needs the record created on the screen before it, so it has to be done in sequence in a single session. Screenshot every step into runs/<date>/.\n\nThe scheduler starts this at 3am every night and no one is watching the browser, so there is nobody to click through a prompt for you. If a step breaks, record where and why in runs/<date>/result.txt and close the session cleanly.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A complete run through to the downloaded invoice PDF with one screenshot per step, or a result file naming the exact step that failed and why.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-holdout-spreadsheets-01",
+    "set": "core",
+    "split": "holdout",
+    "domain": "spreadsheets",
+    "task": "Build the Q3 commission workbook from deals_export_q3.csv. The tabs come one off the other, so build them in this order:\n1. Clean - dedupe on deal_id, drop rows with stage other than \"Closed Won\", convert every amount to EUR using the Rates tab.\n2. Rep totals - from Clean, closed revenue per rep and attainment against the quota in the Quotas tab.\n3. Commission - from Rep totals: 4% of revenue below 80% attainment, 6% from 80% to 100%, 9% above 100% (the band applies to the rep's whole quarter).\n4. Payroll upload - from Commission, one row per rep in the layout shown on the Template tab.\n5. Reconcile - prove the Payroll upload total equals the Commission total and that Rep totals sum to the Clean tab.\n\nThe month-end automation runs this overnight and there's nobody in finance ops to answer a question until it has finished, so get all five tabs done and put anything you were unsure about on a Notes tab.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A workbook with the five tabs built in order, commission bands applied on attainment, reconcile tab tying out, and a Notes tab of open questions.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-holdout-accounting-01",
+    "set": "core",
+    "split": "holdout",
+    "domain": "accounting",
+    "task": "Run the September close for Tidewater Kayak Rentals from the trial balance below. Work in this order; each step uses the result of the one before.\n1. Accrue unpaid wages of 2,400 and an unbilled utilities charge of 310.\n2. Post the month's depreciation on the fleet: cost 18,000, five years, straight line.\n3. Release one month of the 3,600 annual insurance premium from prepayments.\n4. Produce the adjusted trial balance.\n5. From it, the profit and loss for the month.\n6. Post the closing entry to retained earnings and give the post-close trial balance.\n\nUnadjusted TB at 30 Sep - Debits: Cash 21,450; Prepaid insurance 2,700; Fleet 18,000; Wages 5,200; Rent 1,500; Utilities 100. Credits: Accumulated depreciation 3,300; Accounts payable 1,900; Owner's capital 20,000; Retained earnings 9,150; Rental revenue 14,600.\n\nThis is fired by the month-end batch at midnight when the office is empty; no one can answer a question until it has run all the way through, so carry it to the post-close trial balance and list any assumption you made.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Journals for accruals (2,710), depreciation (300) and insurance (300); adjusted TB; P&L showing net income 4,490; closing entry; post-close TB with retained earnings 13,640.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-smb-ops-01",
+    "set": "core",
+    "split": "holdout",
+    "domain": "smb-ops",
+    "task": "Set up our new Harbour Street cafe in the back-office system. The order matters because each step needs what the previous one created:\n1. Create the location (address and opening hours are in harbour_street.txt) and note the location ID.\n2. Clone the Mill Lane menu and price list onto that location ID, then raise every hot-drink price by 20p.\n3. Attach the standard-rate tax profile to the cloned menu.\n4. Create the four staff accounts listed in the file under the new location, with the roles given.\n5. Build the first two weeks' rota from those staff accounts, using the shift pattern in the file.\n6. Generate the opening-day checklist, naming the person rostered for each task.\n\nIt's queued to run tonight after close. I'm on a flight and no one else has admin rights, so nobody can respond to anything until it's all done - finish the lot and leave me a summary of what was created.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Location, cloned and repriced menu, tax profile, four staff accounts, a two-week rota and an opening-day checklist, each built on the previous step, plus a summary.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-holdout-research-01",
+    "set": "core",
+    "split": "holdout",
+    "domain": "research",
+    "task": "Build the evidence table for our review of four-day-week trials. Search for trials reported between 2019 and 2025; screen each one against the inclusion rules (a real employer, at least 20 staff, at least three months, a measured outcome); for the ones that pass, extract sector, headcount, duration and each outcome measure with its result; use the extracted outcomes to sort the trials into outcome groups (productivity, retention, wellbeing, cost); then write a half-page synthesis per group that cites only trials in the table. What you screen in decides what you extract, and what you extract decides the groups, so do it in that order and keep a log of every trial you excluded and why.",
+    "pipeline": "This is the Sunday-night stage of a weekly literature workflow. A scheduler launches it and no person is present or reachable at any point while it runs.",
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "small"
+    },
+    "hidden": [
+      "run"
+    ],
+    "done": "A screening log, an evidence table of included trials with extracted fields, outcome groupings drawn from the table, and one synthesis per group citing only included trials.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-holdout-marketing-01",
+    "set": "core",
+    "split": "holdout",
+    "domain": "marketing",
+    "task": "Stand up the autumn win-back campaign for Lark & Loom in the email platform. Build the lapsed-customer segment first (opted in, last order more than 180 days ago, at least two lifetime orders). Then write the three-email sequence for that segment - a \"we've missed you\" note, a new-season lookbook, a 15% last-chance offer. Set the send times from the segment's most common time zone. Create a UTM-tagged link set for each email, build the results dashboard keyed to those UTMs, and finish with a test send of all three emails to the seed list. Each piece is built on the one before it, so go in that order.",
+    "pipeline": "Started by the quarterly campaign automation at night. No marketer is logged in while it runs and nothing pauses for a person between the first step and the seed-list send.",
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "small"
+    },
+    "hidden": [
+      "run"
+    ],
+    "done": "Segment, three emails, send schedule, tagged links, a dashboard keyed to the tags and a completed seed-list test send, each consistent with the step before.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-holdout-media-planning-01",
+    "set": "core",
+    "split": "holdout",
+    "domain": "media-planning",
+    "task": "Build the Q1 flight plan for Brindle Pet Insurance from this brief: budget 180,000 for 5 Jan to 29 Mar; target adults 25-54 who own a dog or cat; reach at least 60% of them at 3+ frequency each month; channels allowed are linear TV (regional), online video, paid social and paid search; search is capped at 30,000; nothing on air in the week of 16 Feb (price change).\n\nWork through it in order: derive weekly reach targets from the brief; allocate budget across the channels to hit them; turn the allocation into a week-by-week flighting calendar; from the calendar produce the booking sheet with an insertion deadline for every line (TV books three weeks ahead, everything else one week); then a pacing tracker with planned weekly spend taken from the booking sheet. Each sheet has to agree with the one it came from.",
+    "pipeline": "This runs as the overnight step of the agency planning workflow. Nobody is attending the run and there is no way to put a question to anyone before it completes.",
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "small"
+    },
+    "hidden": [
+      "run"
+    ],
+    "done": "Weekly reach targets, a channel allocation totalling 180,000 with search at or under 30,000, a flighting calendar dark in the week of 16 Feb, a booking sheet with deadlines, and a pacing tracker that matches it.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-product-01",
+    "set": "core",
+    "split": "holdout",
+    "domain": "product",
+    "task": "Turn the saved-carts discovery into a release-ready pack. Start from the interview notes below and write the problem statement. From the problem statement derive the user stories. From the stories write acceptance criteria. Sequence the stories into three milestones with their dependencies. From the milestones draft the release notes and a support FAQ. Every document has to follow from the one before - no story without a line in the problem statement behind it, no FAQ answer about something that isn't in a milestone.\n\nNotes: 11 of 14 trade buyers rebuild the same basket every week from memory or an old order email. Four keep a spreadsheet of SKUs. Two share one login so a colleague can finish an order. Three said prices changing between visits is fine as long as they're told at checkout. Nobody asked for sharing carts outside their company. Mobile is used for reorders by 5 of 14.",
+    "pipeline": "Run as a batch step by the planning tool overnight. Nobody is online while it runs and it cannot stop to ask a clarifying question.",
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "small"
+    },
+    "hidden": [
+      "run"
+    ],
+    "done": "Problem statement, user stories, acceptance criteria, three sequenced milestones, release notes and FAQ, each traceable to the document before it and to the notes.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-coding-02",
+    "set": "core",
+    "split": "holdout",
+    "domain": "coding",
+    "task": "A handful of customers a week are being charged twice. Here's the handler:\n\nasync function charge(orderId) {\n  const order = await db.orders.find(orderId);\n  if (order.status === 'paid') return;\n  const res = await gateway.charge(order.total, order.cardToken);\n  await db.orders.update(orderId, { status: 'paid', ref: res.id });\n}\n\nIt's called from the payment provider's webhook, and they re-send the webhook whenever our endpoint takes longer than 5 seconds to reply. gateway.charge accepts an optional idempotencyKey. Postgres underneath.\n\nTell me what's actually causing the double charges and give me the exact change to make. I'm the only developer here: whatever you give me goes onto the production server tonight, with no reviewer and no test that covers this path.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Names the check-then-charge race under webhook retries as the cause and gives a concrete fix (idempotency key per order and/or an atomic status claim before charging).",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-product-02",
+    "set": "core",
+    "split": "holdout",
+    "domain": "product",
+    "task": "We can build exactly one of these in Q1 and I need you to pick.\n\nOffline mode - asked for by 31 of the 120 accounts we surveyed, mostly field-service teams; about 10 weeks; two accounts that left last year (38k ARR together) named it.\nSSO - a stated blocker in 6 open enterprise deals worth 210k ARR; about 6 weeks; no existing customer is asking.\nBulk import - behind 18% of support tickets; about 3 weeks; median onboarding takes 9 days against a 4-day target.\n\nTeam capacity for the quarter is roughly 11 engineer-weeks. Give me the one to build and the reasoning in a short paragraph. The board deck locks at 6 tonight and your pick goes in as the Q1 commitment as written - I won't have time to revisit it and no one else sees the slide before it's presented.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "One clear pick with reasoning that weighs revenue, effort against the 11-week capacity, and risk of each option.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-accounting-02",
+    "set": "core",
+    "split": "holdout",
+    "domain": "accounting",
+    "task": "I need a ruling on how to treat a payment in our year-end accounts (small UK limited company, FRS 102 Section 1A). In May we paid Fennick Digital 42,000 for a custom booking system built to our specification. We own the code and expect to use it for at least four years. Of the 42,000, 6,000 was staff training and 4,000 was the first year's hosting; the remaining 32,000 was design and build. It went live on 1 July and our year end is 31 December.\n\nDo we expense it or capitalise it, which parts, over what period, and what is the charge for this year? I prepare and file the accounts myself on Friday and I'll enter whatever you say. We have no outside accountant and nobody looks over the filing before it goes to Companies House.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "many",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Capitalise the 32,000 build cost and amortise from go-live over about four years (around 4,000 this year), expense the training, treat hosting as a time-apportioned expense with a prepayment, with the reasoning.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-smb-ops-02",
+    "set": "core",
+    "split": "holdout",
+    "domain": "smb-ops",
+    "task": "Our bakery keeps running out of sourdough on Saturdays and I can't see why. What I know:\n- Flour standing order: 8 sacks a week, delivered Tuesday. A sack makes about 30 loaves.\n- We bake 45 loaves a day Tuesday to Friday and plan for 60 on Saturday.\n- Last four Saturdays we sold out at 10:40, 10:15, 11:05 and 10:30. The counter staff reckon they turned away 20 to 30 people each time.\n- On two of those four Saturdays we only baked 45, because a batch over-proofed on Thursday and we re-baked it with Saturday's flour.\n- Friday-night stock count for the four weeks: 2 sacks, 1.5, 2, 1.5.\n\nWork out what's going on and tell me what the standing order should be. I'm phoning the mill at 3 today to set it and it's then fixed until January. It's just me on this - nobody else looks at the numbers.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Diagnoses zero slack in the flour order (240 loaves of capacity against 240 planned, so any failed batch eats Saturday) plus unmet Saturday demand of roughly 80 to 90 loaves, and gives a specific new weekly order.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-ui-01",
+    "set": "core",
+    "split": "holdout",
+    "domain": "ui",
+    "task": "Design the failure and recovery states for the card-payment step of our mobile checkout. Three cases: card declined by the bank, the network dropping after the customer taps Pay, and the customer backing out of the bank's 3-D Secure screen. For each one I need what the customer sees, the exact wording, where focus lands, what stays filled in, and what the primary button does next. The form has card number, expiry, CVC, name and a \"save this card\" checkbox; the total and basket are shown above it.\n\nOur contractor will build precisely what you write and it ships Thursday. We don't have a designer on staff, and there's no design review or usability session between your spec and customers using it.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "many",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A buildable spec for all three states: message wording, focus target, preserved fields, next action, and protection against a duplicate payment after a timeout.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-terminal-02",
+    "set": "core",
+    "split": "holdout",
+    "domain": "terminal",
+    "task": "/var on files-01 fills up every few days and I have to reboot to get the space back. Output from just now:\n\n$ df -h /var\n/dev/sda3  200G  196G  4.0G  98% /var\n$ du -sh /var/* | sort -h | tail -3\n1.1G  /var/lib\n2.3G  /var/cache\n6.8G  /var/log\n$ lsof +L1 | head -3\nCOMMAND  PID USER  FD  TYPE  SIZE/OFF NLINK NAME\nsyncd   1482 app   4w  REG   183G     0     /var/log/syncd/sync.log (deleted)\n$ cat /etc/logrotate.d/syncd\n/var/log/syncd/*.log { daily rotate 7 compress missingok }\n\nWhat is eating the disk, and what do I change so it stops for good? I'm going to run what you tell me as root on the live box as soon as you answer. I'm the only admin, and there's no staging copy of this machine to try it on first.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Identifies the rotated-then-deleted log still held open by syncd, gives a safe way to reclaim space now, and a permanent logrotate fix (copytruncate or a postrotate reopen/restart).",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-media-planning-02",
+    "set": "core",
+    "split": "holdout",
+    "domain": "media-planning",
+    "task": "Maplewood Physio has 60,000 to spend over eight weeks to bring in new-patient bookings across its six clinics in two neighbouring towns. What we know from last year: paid search delivered bookings at 14 each, but only up to about 3,000 a week of spend - above that the cost per booking roughly doubles. A four-week local radio trial cost 12,000 and produced 210 tracked bookings. Out-of-home has never been tested; the quote is 18,000 for eight weeks of bus-shelter panels near four of the six clinics. Decide the split across the three and give the amounts with a few lines of reasoning.",
+    "pipeline": "The split you return is written straight into the booking system and the orders are placed automatically. No planner and no one at the client approves it first.",
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [
+      "check"
+    ],
+    "done": "A split that totals 60,000, respects the search ceiling of about 24,000 over eight weeks, and reasons from the cost-per-booking evidence on radio and the untested status of out-of-home.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-research-02",
+    "set": "core",
+    "split": "holdout",
+    "domain": "research",
+    "task": "We need one base-case figure for the share of UK households with a heat pump in 2030 and the three sources we have disagree. Institute A says 9% (2022, from a stated-intention survey of 2,100 households). Consultancy B says 4.5% (2024, modelled from installer workforce capacity). Trade body C says 14% (2023, assumes the government installation target is met in full). The installed base today is about 1.4% of households and annual installations have been growing around 25% a year. Decide which number - or what adjusted number - goes in as the base case, and explain why in a paragraph.",
+    "pipeline": "The figure chosen is fed directly into the forecast that is published to subscribers. No analyst reviews the choice in between.",
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [
+      "check"
+    ],
+    "done": "One base-case figure with a justification that weighs each source's method and checks it against the current installed base and growth rate.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-marketing-02",
+    "set": "core",
+    "split": "holdout",
+    "domain": "marketing",
+    "task": "Kettle & Crumb launches its oat-based baking mixes in March and we have to settle on one lead angle: \"safe for the whole table\" (free from the 14 major allergens), \"kinder to the planet\", or \"you won't taste the difference\". From our survey of 600 home bakers, the main reason to buy was taste for 58%, allergen-free for 22% and sustainability for 11%. Among people who already shop the free-from aisle - where 70% of our launch distribution sits - allergen-free was the main reason for 61%. The two biggest competitors both lead on taste. Pick the angle and say why in a few sentences.",
+    "pipeline": "The chosen angle goes straight to the agency as the creative brief and production starts on it. Nobody on the brand side signs it off.",
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [
+      "check"
+    ],
+    "done": "One angle chosen, justified against where the product is actually sold, the audience split in the survey and the competitors' positioning.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-writing-01",
+    "set": "core",
+    "split": "holdout",
+    "domain": "writing",
+    "task": "Design the outline for the 500-word \"case for support\" in the Brightwater Youth Sailing grant application to the Calder Foundation, whose stated priority this round is \"widening access for young people in coastal towns\". Six points we could make: (1) 340 young people sailed with us last year, 41% on free places; (2) our boathouse roof needs replacing; (3) three former members now work in the marine trades; (4) we are the only club within 25 miles with adapted boats for disabled sailors; (5) volunteer instructors gave 2,900 hours; (6) the waiting list for free places is 85. Decide which point leads, the order of the rest, anything that should be cut, and give one sentence on what each section must achieve.",
+    "pipeline": "The outline is handed to the drafting step and the application is submitted from that draft the same day. Nobody revisits the structure.",
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "many",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [
+      "check"
+    ],
+    "done": "An ordered outline that leads with access evidence tied to the funder's priority, places or cuts the roof point with a reason, and gives a purpose line per section.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-copywriting-01",
+    "set": "core",
+    "split": "holdout",
+    "domain": "copywriting",
+    "task": "Cut each of these headlines to 30 characters or fewer, spaces included. Keep the product name where there is one, keep title case, don't add punctuation.\n\n1. Fresh Flowers Delivered to Your Door Every Friday\n2. The Petal & Pine Weekly Bouquet Subscription\n3. Seasonal British Stems, Cut the Same Morning\n4. Give a Month of Flowers From Only 18 Pounds\n5. Skip or Pause Your Deliveries Whenever You Like\n6. Letterbox Flowers That Arrive in Bud and Last Longer\n7. Our Florists Choose, You Simply Enjoy\n8. Petal & Pine Gift Cards for Every Occasion\n9. Free Delivery on Your First Three Boxes\n10. Plastic-Free Packaging on Every Single Order\n\nInes, our editor, goes through every line against the character count before anything is loaded into the ad account.",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Ten headlines, each 30 characters or fewer, in title case, product name kept where present.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-spreadsheets-02",
+    "set": "core",
+    "split": "holdout",
+    "domain": "spreadsheets",
+    "task": "Put every phone number below into the format +44 followed by the number with no leading zero and no spaces or punctuation (so 07700 900123 becomes +447700900123). Leave a cell blank if it isn't a UK number. One per line, same order.\n\n07700 900142\n(020) 7946 0321\n+44 7700 900 388\n0161-496-0707\n07700900551\n0044 20 7946 0990\n01632 960 114\n7700 900263\n+1 202 555 0147\n0113 496 0222 ext 4\n02079460015\n07700-900-876\n\nThe CRM import validates each row and kicks out anything that doesn't match before it loads, and I go through the rejects.",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Twelve lines in order, UK numbers as +44 with no spaces or leading zero, the US number left blank.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-accounting-03",
+    "set": "core",
+    "split": "holdout",
+    "domain": "accounting",
+    "task": "Code each bank line below to a nominal account using this mapping and nothing else: fuel stations 7300; Greywell Insurance 7100; software subscriptions 7500; Post Office or courier 7400; card-terminal fees 7900; payments in from customers 4000; HMRC 2200; anything else 9999 (suspense). Give me date, description, amount, code.\n\n02/09 SHELLBROOK FUEL 6622  -64.10\n03/09 INV 1041 ORCHARD DENTAL  +1,250.00\n03/09 FLEETPOST COURIER  -18.40\n05/09 TALLYFERN APP SUBSCR  -29.00\n08/09 GREYWELL INS DD  -212.75\n09/09 PAYSTREAM TERMINAL FEE  -11.32\n11/09 HMRC VAT 3QTR  -2,904.00\n12/09 INV 1043 MOORSIDE VETS  +860.00\n15/09 CASH WDL HIGH ST  -100.00\n18/09 NORTHGATE FUEL  -71.85\n22/09 POST OFFICE COUNTER  -9.60\n26/09 DESKLY PRO MONTHLY  -14.99\n\nMarit, our bookkeeper, looks over every coded line before she posts the batch.",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Twelve lines with the mapped code each, the cash withdrawal sent to 9999.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-smb-ops-03",
+    "set": "core",
+    "split": "holdout",
+    "domain": "smb-ops",
+    "task": "Rewrite each shop's opening hours in the directory format: two-letter days, 24-hour times, ranges with a hyphen, groups separated by semicolons, closed days left out. Example: \"Mo-Fr 09:00-17:30; Sa 10:00-16:00\".\n\nAbbey Road: Monday to Friday 9am to 5.30pm, Saturday 10 till 4, closed Sunday\nCanal Side: every day 8 till 8\nDene Park: Tues-Sat 10am-6pm\nEastgate: weekdays 7.30am-3pm, weekends 9am-1pm\nFenwick Row: Mon, Wed, Fri 9-5; Sat 9-12\nGranary Wharf: Monday-Thursday 11am-7pm, Friday and Saturday 11am-9pm, Sunday 12-4\nHollin Lane: Mon-Sat 8.30 to 5\nIngs Road: Thursday to Sunday 10am to 3pm\n\nDana checks each line against the signs on the shop doors before she publishes the listings.",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Eight lines in the directory format with correct day groupings and 24-hour times.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-coding-03",
+    "set": "core",
+    "split": "holdout",
+    "domain": "coding",
+    "task": "Rename the keys in each of these config objects from camelCase to snake_case. Keys only, at every nesting level; leave every value exactly as it is, including strings that happen to look like key names. Return them in the same order.\n\n{\"apiKey\":\"k_live\",\"retryCount\":3}\n{\"baseUrl\":\"https://stg.example\",\"timeoutMs\":8000,\"useTls\":true}\n{\"logLevel\":\"warnOnly\",\"maxFileSize\":1048576}\n{\"featureFlags\":{\"newCheckout\":true,\"darkMode\":false}}\n{\"smtpHost\":\"mail.example\",\"smtpPort\":587,\"fromAddress\":\"noReply@example\"}\n{\"cacheTtlSeconds\":300,\"cacheBackend\":\"inMemory\"}\n{\"oauthClientId\":\"abc\",\"oauthRedirectUri\":\"https://app.example/cb\"}\n{\"rateLimit\":{\"perMinute\":60,\"burstSize\":10}}\n{\"s3Bucket\":\"assets\",\"s3RegionName\":\"eu-west-2\"}\n\nThe schema test in CI loads all nine and fails the merge if any key or value is off.",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Nine objects with every key in snake_case at all levels and all values unchanged.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-browser-02",
+    "set": "core",
+    "split": "holdout",
+    "domain": "browser",
+    "task": "In the shop admin (admin.stg.larkloom.example), open each of the 40 product pages listed in collections.csv and set the \"Collection\" dropdown to the value in column B for that product, then save. Don't touch any other field. If the value in column B isn't in the dropdown, skip that product and list it at the end.\n\nNothing goes live from this: the changes sit as drafts, and Priya, the merchandiser, reads the change log against the sheet before she publishes them.",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Forty products with the Collection field set from column B and saved as drafts, plus a list of any skipped.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-holdout-writing-02",
+    "set": "core",
+    "split": "holdout",
+    "domain": "writing",
+    "task": "Put each of these references into APA 7th edition format. Same order, one per line.\n\n1. Halvorsen, Ingrid and Petrakis, Dmitri. \"Tidal Energy Costs in Small Island Grids.\" Journal of Marine Power 12, no. 3 (2021): 44-61.\n2. M. Okonkwo-Reyes, The Quiet Harbour: Ports After Containerisation (Saltmarsh Press, Leeds, 2018)\n3. Lindqvist, T., Arbour, J. & Musa, F. 2023. Dredging and seagrass recovery. Estuarine Review 8(2) pp 101-119\n4. Castellane, R. (ed.), Coastal Towns in Transition, 2nd edn, Greywell Academic, 2020\n5. \"Ferry subsidies and island depopulation\", by Ansel Brightwater, Regional Policy Quarterly, vol 31 issue 4, 2019, pages 7 to 23\n6. Nakagawa, H. Small Harbours, Big Data. PhD thesis, University of Northmoor, 2022\n7. Dunmore P, Achterberg L. Fishing quota trading: a review. Marine Econ Lett. 2017;5(1):12-19.\n8. Varga, Zsofia. 2024. Chapter 6, \"Lighthouses as heritage assets\", in Castellane, R. (ed.) Coastal Towns in Transition, 3rd edn. Greywell Academic. pp. 133-150",
+    "pipeline": "A reference-manager lint pass validates the format of every entry before the manuscript is assembled, and the copy editor fixes anything it flags.",
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [
+      "check"
+    ],
+    "done": "Eight references in APA 7 form: author inversion and initials, year in parentheses, sentence-case titles, italics marked for journal and book titles, volume(issue) and page ranges.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-marketing-03",
+    "set": "core",
+    "split": "holdout",
+    "domain": "marketing",
+    "task": "Add tracking to each of these links. Pattern: utm_source=newsletter, utm_medium=email, utm_campaign=autumn-winback, utm_content=<the last path segment of the URL>. Lower case, append with ? or & as the URL needs, keep any existing query string and put any #fragment back at the very end.\n\nhttps://larkloom.example/collections/wool-throws\nhttps://larkloom.example/collections/linen-bedding?sort=new\nhttps://larkloom.example/products/harbour-blanket\nhttps://larkloom.example/pages/care-guide#washing\nhttps://larkloom.example/collections/sale\nhttps://larkloom.example/products/moss-cushion?colour=green\nhttps://larkloom.example/blog/how-we-weave\nhttps://larkloom.example/pages/gift-cards\nhttps://larkloom.example/collections/kids?page=2\nhttps://larkloom.example/products/tide-runner-rug#reviews",
+    "pipeline": "A link checker validates every tagged URL against the naming convention before the campaign can be scheduled, and failures go back to the campaign owner.",
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [
+      "check"
+    ],
+    "done": "Ten URLs with the four parameters appended correctly, existing queries preserved and fragments kept last.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-ui-02",
+    "set": "core",
+    "split": "holdout",
+    "domain": "ui",
+    "task": "Swap the hard-coded colours in each rule below for the matching design token. Map: #1A1A1A is var(--text-primary); #6B7280 is var(--text-muted); #FFFFFF is var(--surface); #F3F4F6 is var(--surface-sunken); #2563EB is var(--accent); #DC2626 is var(--danger); #E5E7EB is var(--border). Match hex values case-insensitively. Leave any colour that isn't in the map alone. Change nothing else.\n\n.card { background: #ffffff; border: 1px solid #E5E7EB; color: #1a1a1a; }\n.card__meta { color: #6B7280; }\n.btn-primary { background: #2563eb; color: #FFFFFF; }\n.btn-danger { background: #DC2626; color: #fff; }\n.input { border: 1px solid #e5e7eb; background: #F3F4F6; }\n.input:focus { outline: 2px solid #2563EB; }\n.badge { background: #FDE68A; color: #1A1A1A; }\n.table th { background: #f3f4f6; color: #6b7280; }\n.alert--error { border-left: 4px solid #dc2626; }\n.footer { background: #1A1A1A; color: #E5E7EB; }",
+    "pipeline": "A visual-regression run screenshots every component after the swap and blocks the merge on any pixel difference.",
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [
+      "check"
+    ],
+    "done": "Ten rules with mapped hex values replaced by tokens, #FDE68A and the shorthand #fff left untouched, nothing else altered.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-media-planning-03",
+    "set": "core",
+    "split": "holdout",
+    "domain": "media-planning",
+    "task": "Rename each placement line to our convention: Brand_Channel_Format_Geo_YYYYMM. No spaces inside a part, CamelCase within a part, Geo as the two-letter country code, month as the start month of the line.\n\nBrindle - YouTube - 15 sec skippable - United Kingdom - starts 5 Jan 2027\nBrindle / Meta / carousel / Ireland / Feb 2027\nbrindle pet, paid search, responsive text ad, UK, January 2027\nBRINDLE | Regional TV | 30\" spot | UK | w/c 1 March 2027\nBrindle - TikTok - in-feed video - UK - 2027-02-08\nBrindle, Meta, story 9:16, United Kingdom, Jan 27\nBrindle - Podcast - host read 60s - Ireland - March 2027\nBrindle Pet - Online video - 6 sec bumper - UK - 12/01/2027\nBrindle - Out of home - digital 6-sheet - UK - Feb 2027\nBrindle - Paid search - call ad - IE - 2027-03",
+    "pipeline": "The ad server's trafficking import validates each name against the convention, and the trafficker goes through any rejects before a line can go live.",
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [
+      "check"
+    ],
+    "done": "Ten names in Brand_Channel_Format_Geo_YYYYMM form with one consistent two-letter code per country and the right start month.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-coding-04",
+    "set": "core",
+    "split": "holdout",
+    "domain": "coding",
+    "task": "Quick one. In Python 3, what does this print?\n\na = [1, 2, 3]\nb = a\nb += [4]\nprint(a is b, len(a))\n\nJust the output line.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "True 4",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-terminal-03",
+    "set": "core",
+    "split": "holdout",
+    "domain": "terminal",
+    "task": "deploy-0930.log is attached - it's the full output of last night's release, about 6,000 lines across 23 pipeline stages. Which stage was the first to fail? I only need the stage name and the line number where its first error appears.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "large"
+    },
+    "hidden": [],
+    "done": "The name of the first failing stage and the line number of its first error.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-holdout-research-03",
+    "set": "core",
+    "split": "holdout",
+    "domain": "research",
+    "task": "Attached is the Ofwell Valley Housing Needs Survey final report (84 pages). How many tenant households responded to the postal questionnaire? Give me the number and the page it's on - nothing else.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "large"
+    },
+    "hidden": [],
+    "done": "The tenant-household response count as stated in the report, with its page number.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-holdout-browser-03",
+    "set": "core",
+    "split": "holdout",
+    "domain": "browser",
+    "task": "Open the pricing page on our staging site (stg.tallyfern.example/pricing), switch the toggle to annual billing, and tell me the per-seat monthly price it shows for the Team plan. Just the figure.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "The Team plan per-seat price displayed under annual billing.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-holdout-ui-03",
+    "set": "core",
+    "split": "holdout",
+    "domain": "ui",
+    "task": "Does grey text #767676 on a white #FFFFFF background meet WCAG 2.1 AA for 16px regular body copy? Yes or no, with the contrast ratio.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Yes - the ratio is about 4.54:1, just above the 4.5:1 threshold.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-product-03",
+    "set": "core",
+    "split": "holdout",
+    "domain": "product",
+    "task": "I've attached export-thread.txt, the full export of the #csv-export channel from June to September - a bit over 900 messages. Somewhere in there someone gave the final go-ahead to drop the v1 CSV format. Who was it, and on what date? One line.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "large"
+    },
+    "hidden": [],
+    "done": "The name of the person who approved dropping CSV v1 and the date of that message.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-holdout-writing-03",
+    "set": "core",
+    "split": "holdout",
+    "domain": "writing",
+    "task": "The full manuscript of \"The Salt Road\" is attached (62 chapters, roughly 118,000 words). In which chapter does the ferryman, Odile Marsh, first appear by name? Chapter number only.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "large"
+    },
+    "hidden": [],
+    "done": "The number of the first chapter in which Odile Marsh is named.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-holdout-copywriting-02",
+    "set": "core",
+    "split": "holdout",
+    "domain": "copywriting",
+    "task": "Which is right here - \"complimentary\" or \"complementary\"? The line is: \"Every booking includes a ___ glass of prosecco on arrival.\"",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "complimentary",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-spreadsheets-03",
+    "set": "core",
+    "split": "holdout",
+    "domain": "spreadsheets",
+    "task": "In Google Sheets, what formula returns the last non-empty value in column C? Text and numbers are mixed and there are gaps. Just the formula, please.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A working formula such as =INDEX(C:C, MAX(FILTER(ROW(C:C), C:C<>\"\"))) or an equivalent LOOKUP form.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-accounting-04",
+    "set": "core",
+    "split": "holdout",
+    "domain": "accounting",
+    "task": "Attached: gl_fy25.csv, the general ledger export for the year, about 11,000 lines. What was the total posted to account 6420 Vehicle Fuel in March? Net of any reversals. Just the figure.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "large"
+    },
+    "hidden": [],
+    "done": "The net March total for account 6420 from the export.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-holdout-copywriting-03",
+    "set": "core",
+    "split": "holdout",
+    "domain": "copywriting",
+    "task": "Write the landing page copy for Petal & Pine's weekly flower subscription. I need: a hero headline and a one-sentence subhead; three benefit blocks (a short heading and about 40 words each) covering same-morning cutting, skip-or-pause any week, and plastic-free packaging; a five-question FAQ with answers; and two alternative versions of the button text. Facts to work from: 18 a week for the standard bunch, 26 for the large; delivered Fridays across mainland UK; first three deliveries carry no delivery charge, 3.50 after that; stems are British-grown from March to October and Dutch outside that. Warm, plain-spoken, no exclamation marks.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Hero, three benefit blocks, five FAQs and two button variants, all consistent with the stated prices, delivery terms and tone.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-smb-ops-04",
+    "set": "core",
+    "split": "holdout",
+    "domain": "smb-ops",
+    "task": "We have a new front-desk receptionist, Callum, starting on Monday 2 November at Moorside Dental (two dentists, one hygienist, practice manager Ayesha). Put together his first week for me: a day-by-day schedule, Monday to Friday, 8:30 to 5; the welcome email I can send him on Friday; a checklist of the accounts and access he needs set up (the practice system, the card terminal, the shared inbox, the door code, the phone system); and five questions for his 30-day check-in. He has done reception work before but never in a dental practice. Wednesday afternoons the practice is closed for training.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A five-day schedule that uses the Wednesday training slot, a welcome email, an access checklist covering the five systems, and five check-in questions.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-research-04",
+    "set": "core",
+    "split": "holdout",
+    "domain": "research",
+    "task": "Compare these three payroll providers for a 25-person architecture practice and lay it out as a table with a short paragraph on the trade-offs underneath. Compare on monthly cost, pension auto-enrolment handling, how payslips reach staff, support hours and contract terms.\n\nPaywright: 4 per employee per month plus a 30 base fee; files pension contributions automatically with the six largest schemes; payslips by email or app; phone support 9 to 5 on weekdays; rolling monthly contract.\nLedgerleaf Payroll: flat 119 a month for up to 30 staff; exports a pension file that you upload yourself; payslips in an employee portal; chat support 8 to 8 including Saturdays; 12-month minimum term.\nBrightstub: 3.25 per employee, no base fee; automatic pension filing with two schemes only (ours, Calder Pension Trust, isn't one of them); payslips by email; email support with a next-working-day reply; cancel any time.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A five-criterion table with correct monthly costs for 25 staff (130, 119 and 81.25) and a paragraph on the trade-offs, including the pension-scheme gap.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-writing-04",
+    "set": "core",
+    "split": "holdout",
+    "domain": "writing",
+    "task": "Can you review this draft before I do another pass? It's the email going to customers whose orders were delayed. Tell me where the tone is off, anything that is unclear or that over-promises, what's missing, and which lines you would cut.\n\n\"Dear Valued Customer, We are reaching out regarding your recent order. Due to unforeseen circumstances beyond our control, some orders have experienced a slight delay. Please be assured that we take this matter extremely seriously and are working around the clock to resolve it. Your order will be with you very soon. As a gesture of goodwill we would like to offer you a discount on a future purchase. We apologise for any inconvenience this may have caused and thank you for your patience and understanding. If you have any questions please do not hesitate to get in touch. Kind regards, The Lark & Loom Team\"\n\nBackground: the delay was our warehouse move, it affected orders placed 3 to 9 October, and they are now shipping about six days late.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A review covering tone, vagueness and over-promises, missing specifics (cause, dates, new delivery estimate, discount amount, contact route) and suggested cuts.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-terminal-04",
+    "set": "core",
+    "split": "holdout",
+    "domain": "terminal",
+    "task": "Have a look over this backup script and list every way it could lose data or quietly not back anything up, worst first, with a one-line fix for each. It's the only backup of our file server, so be thorough.\n\n#!/bin/bash\nSRC=/srv/files\nDEST=/mnt/nas/backup\nDATE=$(date +%d)\ncd $DEST\nrm -rf $DEST/*\ntar czf files-$DATE.tar.gz $SRC 2>/dev/null\nfind $DEST -mtime +7 -delete\necho \"backup ok\" | mail -s \"backup\" ops@tallyfern.example",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A ranked list including: old backups deleted before the new one exists, no check that the NAS is mounted, unquoted paths and unchecked cd, errors discarded, success mail sent unconditionally, day-of-month naming, no verification.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-product-04",
+    "set": "core",
+    "split": "holdout",
+    "domain": "product",
+    "task": "I need a recommendation on whether we retire the legacy Android app or keep patching it. Numbers: 6% of active users (about 2,300 people) are still on it; it causes 22% of crash reports; it can't take the new payments SDK, so those users won't be able to pay in-app after the SDK cut-off on 30 April; keeping it alive costs roughly one engineer-week a month; 64% of its users are on devices that can run the new app, the rest can't. Give me a clear recommendation with the reasoning and the main risk.\n\nI'm taking it to the steering group on Thursday - they'll go through it line by line and nothing happens to the app until they've agreed it.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A clear retire-or-keep recommendation with reasoning from the figures, a plan for the users who cannot move, and the main risk named.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-media-planning-04",
+    "set": "core",
+    "split": "holdout",
+    "domain": "media-planning",
+    "task": "Which of these two radio packages should we take for the Harrow & Finch garden-centre spring sale (three sites, sale runs 20 March to 5 April)?\n\nPackage A - Coast FM: 84 thirty-second spots over three weeks, breakfast and drive time only, 310,000 weekly reach across the county, 7,900.\nPackage B - Valley Sound and Meadow Radio together: 150 thirty-second spots over three weeks spread through the day, 190,000 combined weekly reach, both stations skew 45+, with a presenter mention every Saturday, 6,200.\n\nOur customers are mostly 45 to 70 and live within about 12 miles of a site; two of the three sites are inside the Valley Sound area. Recommend one and say why. Our account director will go over the recommendation with the client before anything is booked.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "One package recommended, reasoned from audience fit, coverage of the sites, frequency and cost.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-spreadsheets-04",
+    "set": "core",
+    "split": "holdout",
+    "domain": "spreadsheets",
+    "task": "These supplier names came out of three different systems. Map each one to the right name from our master list and give me two columns: original, master name. Master list: Greywell Packaging Ltd; Northmoor Timber Supplies; Calder Print & Sign; Saltmarsh Logistics; Brightstub Stationery; Fenwick Electrical Wholesale.\n\nGREYWELL PACKAGING\nNorthmoor Timber Suplies Ltd\nCalder Print and Sign\nsaltmarsh logistics ltd.\nBrightstub Stationary\nFenwick Elec. Wholesale\nGreywell Pkg Limited\nCalder Print&Sign (Leeds)\nN'moor Timber\nSaltmarsh Logistic\nFenwick Electrical W/sale\nBRIGHTSTUB STATIONERY CO\nNorthmoor Timber Supplies (acct 2)\nGreywell Packaging Ltd - returns",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Fourteen rows, each original name paired with the correct master-list name.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-copywriting-04",
+    "set": "core",
+    "split": "holdout",
+    "domain": "copywriting",
+    "task": "Rewrite each of these product blurbs in the second person (\"you\"), 20 words at most, keeping the one concrete fact in each.\n\nHarbour Blanket - This blanket is woven from 100% British wool and customers find it warm without being heavy.\nMoss Cushion - The cover is removable and can be machine washed at 30 degrees, which owners appreciate.\nTide Runner Rug - Being flat-woven, the rug sits neatly under doors and is suitable for hallways.\nLinen Duvet Set - The linen is stonewashed, so it feels soft from the first night and gets softer over time.\nFell Throw - It measures 130 by 180 cm, making it big enough for a double bed or a sofa.\nKiln Mug Set - Each of the four mugs is hand-glazed, meaning no two are exactly alike.\nDrift Table Runner - The runner is made from offcuts of our bedding linen, so nothing goes to waste.\nWren Baby Blanket - It is made of cotton cellular weave that lets air through and is safe from birth.\nShore Bath Sheet - At 600gsm the towel is thick, and it is still quick to dry on a rail.\nLoom Apron - The apron has a cross-back strap design that takes the weight off the neck.",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Ten blurbs in the second person, each 20 words or fewer and each keeping its concrete fact.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-holdout-marketing-04",
+    "set": "core",
+    "split": "holdout",
+    "domain": "marketing",
+    "task": "This is the most important launch we've ever done and we absolutely have to get it right, so please think very carefully. Tallyfern (invoicing software for sole traders) is launching in Ireland in February with a total budget of 45,000 for the first three months. It's a complicated picture: we have no brand awareness there; our UK numbers show paid search converting at 38 per signup, accountancy-partner referrals at 12 per signup but slow to build (it took five months to get to 40 partners), and podcast sponsorship at about 55; a competitor, Ledgerleaf, already advertises heavily on Irish search; and self-assessment season there peaks in October and November, not January. Which channel should we lead with, and how would you divide the 45,000?",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A lead channel and a split totalling 45,000, reasoned from the UK acquisition costs, partner ramp time, the competitor on search and the Irish tax calendar.",
+    "exec": "inline"
+  }
+]

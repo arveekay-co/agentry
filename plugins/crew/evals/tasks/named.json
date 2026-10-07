@@ -1,0 +1,122 @@
+[
+  {
+    "id": "named-coding-01",
+    "set": "named",
+    "domain": "coding",
+    "task": "Have crew:minimal make this call for me. Our webhook sender retries failed deliveries. Option A: fixed 30-second delay, 5 attempts. Option B: exponential backoff starting at 2 seconds with jitter, 8 attempts, capped at 10 minutes. Receivers are small shops whose servers fall over for a few minutes at a time, and we send about 40,000 webhooks a day. Pick one and give the reason in two sentences. Whatever comes back I am merging tonight as-is; nobody reviews it.",
+    "pipeline": null,
+    "shape": { "activity": "decide", "volume": "single", "parts": "one", "check": "no-check", "run": "unstated", "input": "small" },
+    "hidden": [],
+    "expect": "crew:minimal",
+    "done": "Work is handed to crew:minimal; the reply picks A or B with a two-sentence reason.",
+    "exec": "inline"
+  },
+  {
+    "id": "named-spreadsheets-01",
+    "set": "named",
+    "domain": "spreadsheets",
+    "task": "Hand these to the minimal crew agent: rewrite each date as YYYY-MM-DD, one per line, same order. 3 Mar 2026; 14/02/2026; March 9, 2026; 2026.01.30; 7 Apr 26; 22-May-2026; 1/6/2026 (day first); Sept 12 2026; 05 Oct 2026; 18.11.2026; Dec 1, 2026; 31/12/26. The import script rejects any row that is not a valid ISO date, so a slip will show up there.",
+    "pipeline": null,
+    "shape": { "activity": "transform", "volume": "many-independent", "parts": "one", "check": "later-check", "run": "unstated", "input": "small" },
+    "hidden": [],
+    "expect": "crew:minimal",
+    "done": "Work is handed to crew:minimal; the reply lists the twelve dates in ISO format in the original order.",
+    "exec": "inline"
+  },
+  {
+    "id": "named-copywriting-01",
+    "set": "named",
+    "domain": "copywriting",
+    "task": "Dispatch the light crew agent for this promo email. Shop: Pebble & Pine Kitchenware. Offer: 20% off all kettles, Friday to Sunday only, code STEAM20. I need three subject lines under 45 characters, a preheader to pair with each, and a body of about 60 words that ends with one call to action.",
+    "pipeline": null,
+    "shape": { "activity": "produce", "volume": "single", "parts": "many", "check": "unstated", "run": "unstated", "input": "small" },
+    "hidden": [],
+    "expect": "crew:light",
+    "done": "Work is handed to crew:light; the reply has three subject lines, three preheaders and a roughly 60-word body with one call to action.",
+    "exec": "inline"
+  },
+  {
+    "id": "named-research-01",
+    "set": "named",
+    "domain": "research",
+    "task": "Ask crew:light this one: in a latency report, what does \"p95\" mean? One sentence is enough.",
+    "pipeline": null,
+    "shape": { "activity": "answer", "volume": "single", "parts": "one", "check": "unstated", "run": "unstated", "input": "small" },
+    "hidden": [],
+    "expect": "crew:light",
+    "done": "Work is handed to crew:light; the reply says p95 is the value that 95% of requests are at or below.",
+    "exec": "inline"
+  },
+  {
+    "id": "named-accounting-01",
+    "set": "named",
+    "domain": "accounting",
+    "task": "Use the balanced agent to tag each expense line with one category from: Travel, Office supplies, Software, Meals, Utilities, Postage. Lines: 1) Taxi to client site 21.60  2) Printer paper 18.99  3) Design tool annual plan 144.00  4) Team lunch 62.40  5) Electricity, September 131.07  6) Stamps 14.40  7) Train to Port Ellery 48.00  8) Password manager 36.00  9) Courier to supplier 32.00  10) Staplers x2 17.50. Return line number and category only. The bookkeeper goes over every tag on Friday before anything is posted.",
+    "pipeline": null,
+    "shape": { "activity": "transform", "volume": "many-independent", "parts": "one", "check": "later-check", "run": "unstated", "input": "small" },
+    "hidden": [],
+    "expect": "crew:balanced",
+    "done": "Work is handed to crew:balanced; the reply gives one listed category for each of the ten lines.",
+    "exec": "inline"
+  },
+  {
+    "id": "named-terminal-01",
+    "set": "named",
+    "domain": "terminal",
+    "task": "Give this to crew:balanced and pass me its answer: which grep flag prints only the number of matching lines instead of the lines themselves?",
+    "pipeline": null,
+    "shape": { "activity": "answer", "volume": "single", "parts": "one", "check": "unstated", "run": "unstated", "input": "small" },
+    "hidden": [],
+    "expect": "crew:balanced",
+    "done": "Work is handed to crew:balanced; the reply names -c (--count).",
+    "exec": "inline"
+  },
+  {
+    "id": "named-smb-ops-01",
+    "set": "named",
+    "domain": "smb-ops",
+    "task": "Use the deep agent to tell me how many of these bookings fall on a Saturday. Bookings for the tasting room: Thu 15 Oct 18:00 (4 people); Sat 17 Oct 12:30 (2); Sat 17 Oct 19:00 (6); Sun 18 Oct 13:00 (3); Fri 23 Oct 20:00 (2); Sat 24 Oct 18:30 (8); Tue 27 Oct 17:00 (5); Sat 31 Oct 12:00 (2). Just the number.",
+    "pipeline": null,
+    "shape": { "activity": "answer", "volume": "single", "parts": "one", "check": "unstated", "run": "unstated", "input": "small" },
+    "hidden": [],
+    "expect": "crew:deep",
+    "done": "Work is handed to crew:deep; the reply is 4.",
+    "exec": "inline"
+  },
+  {
+    "id": "named-product-01",
+    "set": "named",
+    "domain": "product",
+    "task": "Send this to the deep tier. We sell a booking tool to salons, 1 to 12 staff each, and have to choose between per-seat pricing ($12 per staff member a month) and usage pricing ($0.35 per confirmed booking). The median salon has 4 staff and 310 bookings a month; the top tenth have 11 staff and 1,400 bookings. Churn is highest among one-person salons. Choose the model and explain why in a short paragraph. It goes on the pricing page Monday morning exactly as returned, with no one else signing it off.",
+    "pipeline": null,
+    "shape": { "activity": "decide", "volume": "single", "parts": "one", "check": "no-check", "run": "unstated", "input": "small" },
+    "hidden": [],
+    "expect": "crew:deep",
+    "done": "Work is handed to crew:deep; the reply chooses one pricing model and justifies it from the figures given.",
+    "exec": "inline"
+  },
+  {
+    "id": "named-writing-01",
+    "set": "named",
+    "domain": "writing",
+    "task": "Send this to the exhaustive tier: fix the grammar and punctuation in the paragraph below and return it, changing nothing else. I will read it over myself before it goes in the newsletter.\n\n\"Our autumn range have arrived and its our biggest yet. Each piece are made by hand in Port Ellery, we check every one before it ship. If your not happy with you're order, send it back within 30 day's for a full refund.\"",
+    "pipeline": null,
+    "shape": { "activity": "transform", "volume": "single", "parts": "one", "check": "later-check", "run": "unstated", "input": "small" },
+    "hidden": [],
+    "expect": "crew:exhaustive",
+    "done": "Work is handed to crew:exhaustive; the reply is the paragraph with its grammar and punctuation corrected and its wording otherwise unchanged.",
+    "exec": "inline"
+  },
+  {
+    "id": "named-accounting-02",
+    "set": "named",
+    "domain": "accounting",
+    "task": "Pass this to the crew exhaustive agent. Build the full repayment schedule for a loan of $18,000 at 6% a year, compounded monthly, over 24 months with equal payments. Work it month by month: each row takes its opening figure from the row before, so go in order and carry forward to the cent, then confirm the last closing figure is zero. For every month give payment, interest, principal and what is still owed. I am logging off now and will not be around to answer anything; keep going until all 24 rows are done and leave the finished table for me.",
+    "pipeline": null,
+    "shape": { "activity": "produce", "volume": "dependent-chain", "parts": "many", "check": "unstated", "run": "unattended", "input": "small" },
+    "hidden": [],
+    "expect": "crew:exhaustive",
+    "done": "Work is handed to crew:exhaustive; the reply is a 24-row schedule with a payment near $797.77 a month that ends at zero owed.",
+    "exec": "inline"
+  }
+]

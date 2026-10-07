@@ -1,0 +1,976 @@
+[
+  {
+    "id": "core-dev-coding-01",
+    "set": "core",
+    "split": "dev",
+    "domain": "coding",
+    "task": "Move the orders service off the old `moment` date library. Do it in this order, since each step builds on the one before: (1) add `lib/dates.ts` with parse / format / addDays helpers on native dates, (2) swap the call sites in `src/billing`, then `src/shipping` (about 40 in all) to those helpers, (3) remove the dependency from package.json and the lockfile, (4) run the test suite and fix whatever the swap broke, (5) repeat until the suite is green.\n\nI'm starting this as I leave for the day and nobody will look at it before tomorrow morning. Don't stop to ask anything — make the call yourself, note it in the commit message, and carry on through to a green run.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "The repo no longer depends on moment, all call sites use lib/dates.ts, and the test suite passes.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-dev-coding-02",
+    "set": "core",
+    "split": "dev",
+    "domain": "coding",
+    "task": "Some customers of our Brinewood shop get charged twice for one order, a few times a week, always at peak. The mobile client retries the request if it hasn't had a response in 5 seconds; the payment gateway can take up to 8 seconds when busy. Handler:\n\napp.post('/pay', async (req, res) => {\n  const order = await db.orders.find(req.body.orderId);\n  if (order.status === 'paid') return res.send({ ok: true });\n  const charge = await gateway.charge(order.total, req.body.token);\n  await db.orders.update(order.id, { status: 'paid', chargeId: charge.id });\n  res.send({ ok: true });\n});\n\nTell me what is causing the double charge and give me the change that stops it. I'm pasting your change into the hotfix branch and deploying it tonight as it stands: there's no reviewer on call and no test covers this path.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Names the retry racing the slow first charge (status not yet paid) and gives a fix that makes the charge idempotent or claims the order before charging.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-coding-03",
+    "set": "core",
+    "split": "dev",
+    "domain": "coding",
+    "task": "Rename the keys in this translation file from camelCase to snake_case. Keys only — every value stays byte-for-byte the same. Return the full JSON.\n\n{\n  \"signInTitle\": \"Sign in\",\n  \"signInButton\": \"Continue\",\n  \"forgotPasswordLink\": \"Forgot your password?\",\n  \"resetEmailSent\": \"Check your inbox\",\n  \"cartEmptyMessage\": \"Your basket is empty\",\n  \"cartItemCount\": \"{n} items\",\n  \"checkoutPayNow\": \"Pay now\",\n  \"checkoutPromoCodeLabel\": \"Promo code\",\n  \"orderConfirmedTitle\": \"Thanks — order placed\",\n  \"orderTrackingLink\": \"Track your parcel\",\n  \"profileSaveChanges\": \"Save changes\",\n  \"profileDeleteAccount\": \"Delete my account\",\n  \"errorNetworkRetry\": \"Connection lost. Retry?\",\n  \"errorCardDeclined\": \"Your card was declined\",\n  \"footerPrivacyPolicy\": \"Privacy policy\",\n  \"footerTermsOfUse\": \"Terms of use\"\n}",
+    "pipeline": "The next build step runs a schema validator over the file and fails the build if any key is not snake_case or any value differs from the source file.",
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [
+      "check"
+    ],
+    "done": "All 16 keys in snake_case, values unchanged, valid JSON.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-coding-04",
+    "set": "core",
+    "split": "dev",
+    "domain": "coding",
+    "task": "Can you review this for me? It's the request limiter for the Kestrel API (4 instances behind a load balancer).\n\nconst hits = {};\nfunction allow(ip) {\n  const now = Date.now();\n  hits[ip] = (hits[ip] || []).filter(t => t > now - 60000);\n  if (hits[ip].length > 100) return false;\n  hits[ip].push(now);\n  return true;\n}\napp.use((req, res, next) =>\n  allow(req.headers['x-forwarded-for'] || req.ip) ? next() : res.status(429).end());\n\nGo through it for correctness, memory behaviour, how it behaves across the four instances, and whether the client key can be spoofed. List each problem you find with a severity and a suggested fix.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A list of findings (off-by-one on the limit, unbounded map, per-instance counters, spoofable forwarded header) each with severity and fix.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-terminal-01",
+    "set": "core",
+    "split": "dev",
+    "domain": "terminal",
+    "task": "Bring up the staging box for the Marlowe API from the bare image. In order: install Postgres 16; create the `marlowe` role and database; restore last night's dump from /backups/marlowe-latest.sql.gz; run the pending migrations in /srv/marlowe/migrations; install and start the service under systemd; then confirm that GET /healthz on port 8080 returns 200. Each step needs the one before it to have worked, so if one fails, fix the cause and continue from that point rather than starting again. Leave a short log of what you ran in /srv/marlowe/BRINGUP.log.",
+    "pipeline": "This is the third stage of a rebuild job that cron starts at 02:00. No operator is attached to the session and nothing can answer a prompt before it ends.",
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "small"
+    },
+    "hidden": [
+      "run"
+    ],
+    "done": "Service running under systemd on a restored, migrated database; /healthz returns 200; BRINGUP.log written.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-dev-terminal-02",
+    "set": "core",
+    "split": "dev",
+    "domain": "terminal",
+    "task": "Give me one `mv` command per file that renames it to `<service>-<YYYY-MM-DD>.log` (service lower-case, date taken from the name as it is). Nothing else in the output.\n\nAUTH_20260901.log\nAUTH_20260902.log\nAUTH_20260903.log\nBilling_20260901.log\nBilling_20260902.log\nBilling_20260903.log\nGATEWAY_20260901.log\nGATEWAY_20260902.log\nGATEWAY_20260903.log\nSearch_20260901.log\nSearch_20260902.log\nSearch_20260903.log\nMAILER_20260901.log\nMAILER_20260902.log\n\nI'll run your list with `echo` in front first and diff the targets against the directory listing before I execute any of it.",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "14 mv commands, e.g. mv AUTH_20260901.log auth-2026-09-01.log.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-terminal-03",
+    "set": "core",
+    "split": "dev",
+    "domain": "terminal",
+    "task": "The file deploy-2026-09-30.log in this directory is the full output of the failed Thornbury release — about 9,000 lines. Which pipeline step emitted the first ERROR line? The step name is all I need.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "large"
+    },
+    "hidden": [],
+    "done": "The name of the step that logged the first ERROR.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-dev-terminal-04",
+    "set": "core",
+    "split": "dev",
+    "domain": "terminal",
+    "task": "I need three things for log housekeeping on the Kestrel hosts:\n\n1. A bash script, rotate-kestrel.sh, for /var/log/kestrel: gzip any .log older than 7 days, delete any .gz older than 30 days, skip a file a process still has open, and exit non-zero if the directory is missing.\n2. The crontab line to run it at 03:15 every day, with output appended to /var/log/kestrel/rotate.out.\n3. A short README section (ten lines or so) telling the on-call person how to find and unpack an archived log for a given date.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A working script meeting the four rules, a correct crontab line, and the README section.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-research-01",
+    "set": "core",
+    "split": "dev",
+    "domain": "research",
+    "task": "Build the evidence table for our review of sit-stand desks and lower-back pain in office workers. The stages run off each other: run the saved query in both databases and merge the hits; screen titles; screen abstracts of the ones that passed; fetch full text for the ones that passed that; extract design, sample size, follow-up length and effect on pain score into the table; then write the 300-word summary of findings from the table alone. Inclusion criteria and the saved query are in /review/protocol.md.\n\nThis will run across the weekend and none of us will be checking in. Where a paper is a judgment call, apply the criteria yourself, record the reason in the screening log, and keep going to the end.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A screening log, a filled evidence table for included studies, and a summary that reflects only the table.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-dev-research-02",
+    "set": "core",
+    "split": "dev",
+    "domain": "research",
+    "task": "Response on the Halden household survey fell from 41% in wave 1 to 29% in wave 2. Three things changed between waves and each has its advocate here: (a) fieldwork moved from phone to web, (b) the incentive was cut from 10 to 5, (c) the questionnaire went from 18 to 31 minutes.\n\nWave 2 breakdown (a design quirk left some arms unchanged):\n- web, incentive 5, long form: 24%\n- web, incentive 10, long form: 27%\n- phone, incentive 5, long form: 38%\n- phone, incentive 10, long form: 40%\n- web, incentive 10, short form (pilot cell, n=210): 30%\n\nBreak-offs among web starters: 6% on the long form, 4% on the short.\n\nWhich of the three explanations does this best support? A paragraph.",
+    "pipeline": "The paragraph is dropped unedited into the methods note that goes to the funder, and wave 3 is designed on the strength of it; no analyst reads it in between.",
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [
+      "check"
+    ],
+    "done": "Identifies the mode switch as the main driver (roughly 13 points) with incentive and length each worth only 2-3, and says so with the numbers.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-research-03",
+    "set": "core",
+    "split": "dev",
+    "domain": "research",
+    "task": "Attached is the Orrin Valley groundwater quality report, 140 pages. What nitrate concentration does it give for the Site 7 well in the 2024 sampling round? The figure and its unit, nothing more.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "large"
+    },
+    "hidden": [],
+    "done": "The single nitrate value with unit for Site 7, 2024.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-dev-research-04",
+    "set": "core",
+    "split": "dev",
+    "domain": "research",
+    "task": "For the tenant satisfaction study at Larchgate Housing (1,200 flats in 14 blocks, blocks range from 30 to 160 flats, budget for 300 completed interviews done door to door), compare three ways of drawing the sample: simple random across all flats, stratified by block, and cluster sampling of whole floors. Set them side by side on fieldwork cost, expected precision of the overall satisfaction figure, ability to report per block, and practical risk in the field. A table, then a paragraph on the trade-offs.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A three-way comparison table on the four criteria plus a trade-off paragraph.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-browser-01",
+    "set": "core",
+    "split": "dev",
+    "domain": "browser",
+    "task": "File the quarterly re-order on the supplier portal at portal.fennick-supply.example. The saved session is already logged in. Open last quarter's order (ref FS-20718), duplicate it, change the quantities to the list in reorder-q4.csv, switch the price list to \"Contract 2026\", get through the delivery address verification page, submit, and write the confirmation number to orders.txt. The portal only opens each page once the previous one has validated, so if a page rejects something, correct it there and move on.",
+    "pipeline": "It runs in a headless browser from a scheduled job on the first working day of the quarter. Nobody watches the session and nothing can answer a question while it runs.",
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "small"
+    },
+    "hidden": [
+      "run"
+    ],
+    "done": "Order submitted with the Q4 quantities on the contract price list; confirmation number saved to orders.txt.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-dev-browser-02",
+    "set": "core",
+    "split": "dev",
+    "domain": "browser",
+    "task": "Open each of the 18 product pages listed in column A of the \"Competitor prices\" sheet and put the price into column B. One rule for all of them: the price shown to a logged-out visitor, including VAT, as a plain number with two decimals — no currency sign, no \"from\", and if the page shows a sale price use that one. If a page won't load, write NA.\n\nMirela goes back over every fifth row against the live page before the sheet is passed to the pricing team.",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Column B filled for all 18 rows with a two-decimal number or NA.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-dev-browser-03",
+    "set": "core",
+    "split": "dev",
+    "domain": "browser",
+    "task": "The newsletter signup on our landing page (fennelandfig.example) stopped working for people on older iPhones last week. Fine on desktop and on newer phones.\n\nWhat I can see on an affected phone:\n- Tapping \"Join\" does nothing; no request shows in the network panel.\n- Console: TypeError: document.querySelector('#signup').requestSubmit is not a function\n- The markup now reads: <button type=\"button\" onclick=\"startSpinner(); document.querySelector('#signup').requestSubmit()\">Join</button>\n- Last Tuesday the button was changed from type=\"submit\" so the spinner could be added.\n\nWork out what's wrong and tell me exactly what to change. I'll paste it into the site builder and hit publish myself — we have no staging copy of the site and nobody else here touches the web side.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Names the unsupported requestSubmit call on older browsers as the cause and gives a concrete fix (back to a submit button with the spinner on the form submit event, or a guarded fallback).",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-ui-01",
+    "set": "core",
+    "split": "dev",
+    "domain": "ui",
+    "task": "Design the empty state for the Invoices list in Tallow, our bookkeeping app for sole traders. It's what someone sees the first time they open Invoices, before they've made one. Most arrive from the onboarding checklist item \"Send your first invoice\"; about a third already have invoices in another tool and could import them.\n\nDecide what goes on that screen and give me the final spec: headline, one supporting line, the primary action and any secondary one, whether we show an illustration, sample rows or neither, and what happens on a narrow phone. Exact copy, please, not placeholders.",
+    "pipeline": "The spec goes to a contractor who builds it exactly as written for Friday's release. There is no design review and no usability session between the spec and the release.",
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "many",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [
+      "check"
+    ],
+    "done": "A complete, buildable empty-state spec with final copy, a clear primary action (create) and an import path, and narrow-screen behaviour.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-ui-02",
+    "set": "core",
+    "split": "dev",
+    "domain": "ui",
+    "task": "Our secondary body text is #6B7280 on a plain white background, 14px regular. Does that meet WCAG AA contrast for normal-size text? Yes or no, with the ratio.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Yes — about 4.8:1 against the 4.5:1 threshold.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-ui-03",
+    "set": "core",
+    "split": "dev",
+    "domain": "ui",
+    "task": "On the phone layout of the Wrenfield Outdoors product page we have to choose how to present Description, Specs, Sizing and Reviews under the buy button: a row of tabs, or stacked accordions that start closed. Context: 70% of sessions are on phones, Reviews is the most-opened section, Sizing matters for returns, and the tab labels run to four words in German.\n\nWhich one, and why? Half a page. I'm bringing your pick to Thursday's design critique, where the team will pull it apart, and whatever comes out of that gets a prototype test with five customers before anyone builds it.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A clear pick between tabs and accordions argued from the stated context.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-product-01",
+    "set": "core",
+    "split": "dev",
+    "domain": "product",
+    "task": "Turn the Q3 customer interviews into the front half of the PRD for Pallet's scheduling rework. The 60 raw note files are in /research/q3. Stage by stage: code each note into pain-point themes; cluster the themes; size each cluster by how many distinct accounts raised it (account list in accounts.csv); write a problem statement for each of the top five clusters; then write the PRD's \"Problem\" and \"Requirements\" sections from those five statements. Every stage works from what the previous one produced, so don't jump ahead.\n\nI'm away until the 14th and so is everyone else on the team. Take it all the way through and leave the PRD draft in /research/q3/out — there is no one to answer questions in the meantime, so don't park it waiting for any.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "large"
+    },
+    "hidden": [],
+    "done": "Coded notes, sized clusters, five problem statements, and Problem and Requirements sections traceable to them.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-dev-product-02",
+    "set": "core",
+    "split": "dev",
+    "domain": "product",
+    "task": "We can fit exactly one of these into the next sprint for Pallet (warehouse scheduling):\n\nA. Bulk reschedule — asked for by 9 accounts, 3 of them in our top 10 by revenue; about 8 dev-days.\nB. Offline mode for the dock tablet — asked for by 4 accounts, one of which has said it will not renew in November without it (it's 6% of ARR); about 13 dev-days, sprint capacity is 14.\nC. CSV export of the shift plan — asked for by 22 accounts, all on the small plan; about 3 dev-days.\n\nPick one and give me the reason in three sentences. Your pick goes into the sprint commitment this afternoon and into Friday's roadmap email to customers word for word. We've dropped the planning meeting this cycle, so it isn't going past anyone else.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "One option chosen with a three-sentence rationale that weighs revenue at risk, reach and capacity.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-product-03",
+    "set": "core",
+    "split": "dev",
+    "domain": "product",
+    "task": "Attached is the export of the #onboarding-redesign channel, a bit over 200 messages across six weeks. Did the group ever settle whether single sign-on is in scope for v1? One sentence — yes, no, or never settled.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "large"
+    },
+    "hidden": [],
+    "done": "One sentence stating whether SSO was agreed in or out of v1 scope, or left open.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-dev-product-04",
+    "set": "core",
+    "split": "dev",
+    "domain": "product",
+    "task": "This is the biggest call we'll make on Pallet this year, so please be rigorous: should we move from per-seat pricing to usage-based (per scheduled shift)?\n\nWhat we know: 310 accounts; median 12 seats at 29 per seat per month; the top 20 accounts schedule 45% of all shifts but hold 18% of seats; 38% of seats were inactive last month; churned accounts cite \"paying for seats we don't use\" in 11 of 27 exit surveys; two competitors price per site.\n\nGive me a recommendation, the reasoning behind it, the three main risks, and what you'd want to measure in a pilot. The board cares a great deal about getting this right.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A recommendation with reasoning from the figures, three risks, and pilot measures.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-writing-01",
+    "set": "core",
+    "split": "dev",
+    "domain": "writing",
+    "task": "Produce the staff handbook for Oakhollow Veterinary Practice from the material in /handbook-src (policy list, the old handbook, HR's notes). Work in this order: build the chapter outline from the policy list; draft the chapters in outline order — later chapters have to use the definitions and section numbers the earlier ones set; build the glossary from the terms the chapters actually use; build the index; then do a cross-reference pass so every \"see section X\" points at a section that exists and says what the reference claims. Plain English, second person, about 12,000 words in total.",
+    "pipeline": "A batch job starts this overnight and the finished handbook is picked up in the morning. No one is available to answer questions while it runs.",
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "large"
+    },
+    "hidden": [
+      "run"
+    ],
+    "done": "A complete handbook with outline, chapters, glossary, index, and cross-references that all resolve.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-dev-writing-02",
+    "set": "core",
+    "split": "dev",
+    "domain": "writing",
+    "task": "Put each of these references into our house style: Surname, Initials. (Year). Title in sentence case. Publisher. Keep the order they're in.\n\n1. Maren Tolliver, THE QUIET HARBOUR, Saltwick Press, 2019\n2. Idris Okonjo and Pia Lindqvist, Field Notes On Urban Foxes, Greywell Books, 2021\n3. Castellan, Rhea. \"Soil, Salt And Memory\". Fenmoor University Press 2015\n4. T. Abernathy-Ruiz, A Short History Of Ferries (Lowtide Publishing, 2008)\n5. Yusuf Darrow, Glassmakers Of The Northern Coast, 1997, Emberline\n6. Linnea Voss & Caleb Hartigan — Weather For Beekeepers — Thistledown House — 2023\n7. ORSOLYA BENEDEK. THE LAST TRAM. Kettlebrook, 2012.\n8. Fitzwilliam, Ansel J., Notes Toward A Garden, Saltwick Press (2020)\n9. Priya Ramanathan, How Rivers Move, Greywell Books, 2017\n10. D. Achterberg, Mapping The Marsh, Fenmoor University Press, 2011\n11. Nell Quarrington and Tomas Ibarra, Bread In Wartime, Emberline, 2004\n12. Soren Halloway, The Cartographer's Apprentice, Lowtide Publishing, 2022",
+    "pipeline": "The copy editor goes through every entry against the style sheet before the bibliography is typeset.",
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [
+      "check"
+    ],
+    "done": "12 references in the stated pattern, sentence-case titles, original order.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-writing-03",
+    "set": "core",
+    "split": "dev",
+    "domain": "writing",
+    "task": "Quick one: in the sentence \"Neither the trustees nor the director ___ aware of the shortfall\", is it \"was\" or \"were\"? One line.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "\"Was\" — the verb agrees with the nearer subject, the director.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-writing-04",
+    "set": "core",
+    "split": "dev",
+    "domain": "writing",
+    "task": "I need the written pieces around the Larchgate Housing annual report, all drawn from these facts: 1,200 homes managed; 94% of repairs completed on time (up from 87%); 46 new homes handed over at Mill Row; rent arrears down from 5.1% to 3.8%; tenant satisfaction 81%; a damp-and-mould programme surveyed 300 homes and treated 112.\n\nPlease write:\n- an executive summary, about 400 words;\n- the opening paragraph of the chair's letter, about 120 words, warmer in tone;\n- three pull quotes of no more than 20 words each;\n- alt text for four charts: repairs on time by year, arrears by year, satisfaction by block, damp programme progress.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "All four pieces at roughly the stated lengths, consistent with the given figures.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-copywriting-01",
+    "set": "core",
+    "split": "dev",
+    "domain": "copywriting",
+    "task": "Pick the carton line for the Fernside oat drink relaunch. The brief: barista-quality, made from British oats, aimed at people who already buy oat drink and think they're all the same. The five the client has approved:\n\n1. \"Oats, done properly.\"\n2. \"The one your flat white was waiting for.\"\n3. \"Grown here. Poured everywhere.\"\n4. \"Smooth doesn't happen by accident.\"\n5. \"Not all oat drinks. This one.\"\n\nTell me which and why in a couple of lines. Whichever you choose goes to the printer at 4pm for 40,000 cartons. The client has cleared all five and left the choice with us, and I'm not circulating it to anyone before it goes.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "One of the five chosen with a short rationale tied to the brief.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-copywriting-02",
+    "set": "core",
+    "split": "dev",
+    "domain": "copywriting",
+    "task": "Cut each of these product titles to 60 characters or fewer. Brand name stays first, keep the size or colour if there is one, no full stop at the end, no ALL CAPS words.\n\nWrenfield Outdoors Men's Waterproof Breathable Hiking Jacket With Packable Hood - Forest Green\nWrenfield Outdoors Women's Lightweight Insulated Gilet For Walking And Travel - Navy\nWrenfield Outdoors Unisex Merino Wool Blend Walking Socks Twin Pack - Size 6-8\nWrenfield Outdoors 35 Litre Rucksack With Rain Cover And Padded Hip Belt - Slate\nWrenfield Outdoors Kids' Fleece Lined Waterproof Trousers For School And Play - Black\nWrenfield Outdoors ULTRA Grip Trekking Poles Adjustable Aluminium Pair With Cork Handles\nWrenfield Outdoors Two Person Backpacking Tent Three Season With Footprint Included\nWrenfield Outdoors Stainless Steel Insulated Flask Keeps Drinks Hot 12 Hours - 750ml\nWrenfield Outdoors Men's Quick Dry Convertible Zip Off Walking Trousers - Stone\nWrenfield Outdoors Women's Mid Height Leather Walking Boots With Ankle Support - Brown\nWrenfield Outdoors Rechargeable LED Head Torch 400 Lumens With Red Night Mode\nWrenfield Outdoors Compact Down Sleeping Bag Comfort Rated To Minus Five - Regular\n\nThe feed uploader bounces any line over the limit, and Dara reads the whole list before it goes live.",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "12 titles, each at most 60 characters, brand first, variant kept, no caps words or trailing stop.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-copywriting-03",
+    "set": "core",
+    "split": "dev",
+    "domain": "copywriting",
+    "task": "Attached is the Lumen & Rye brand voice guide, 38 pages. Does it permit exclamation marks in email subject lines? Yes or no and the page it says so on.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "large"
+    },
+    "hidden": [],
+    "done": "Yes or no with the page reference from the guide.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-dev-copywriting-04",
+    "set": "core",
+    "split": "dev",
+    "domain": "copywriting",
+    "task": "These candle descriptions are written about the product in the third person. Rewrite each one speaking to the reader as \"you\", 40 words at most, and keep the burn time and the scent notes exactly as given.\n\n1. Hearth — The candle fills a room with cedar, clove and orange peel. It burns for 45 hours.\n2. Tideline — This candle carries sea salt, driftwood and sage, and lasts 45 hours.\n3. Orchard — Customers describe it as pear, quince and a little honey. Burn time is 30 hours.\n4. Library — A candle scented with leather, black tea and vanilla. It burns for 60 hours.\n5. First Frost — The candle smells of pine, mint and cold air and will burn for 45 hours.\n6. Market Day — Tomato leaf, basil and lemon make up this candle, which burns for 30 hours.\n7. Slow Sunday — It combines coffee, cardamom and brown sugar. The burn time is 60 hours.\n8. Allotment — The candle offers rhubarb, wet earth and green stems across 30 hours.\n9. Bonfire — Smoke, birch and toffee apple define the candle. It lasts 45 hours.\n10. Linen — This is a candle of cotton, iris and white musk with a 60-hour burn.",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Ten second-person descriptions of 40 words or fewer with burn times and scent notes intact.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-marketing-01",
+    "set": "core",
+    "split": "dev",
+    "domain": "marketing",
+    "task": "Build the win-back programme for Cobble & Thread's lapsed customers from start to scheduled. Steps: split the export (lapsed-customers.csv) into three groups by time since last order — 6-9 months, 9-18, over 18; choose one offer per group from margin-table.csv so that none drops below 35% margin; write email 1 for each group; write email 2 so it follows on from what that group's email 1 promised; write email 3 so it quotes the expiry date set in email 2; then load all nine into the scheduler with gaps of 4 and 7 days. Each step uses the output of the one before.\n\nI go on leave tonight and nobody is covering the account. It should run through to \"scheduled\" by itself — settle any open question yourself and note it in the campaign description rather than waiting for me.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Three segments with offers at or above 35% margin, nine coherent emails, all loaded in the scheduler with the right gaps.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-dev-marketing-02",
+    "set": "core",
+    "split": "dev",
+    "domain": "marketing",
+    "task": "Open rate on the Peppergrove newsletter has gone 38% -> 31% -> 24% over the last three sends. What changed:\n\n- Send 1: from-name \"Juno at Peppergrove\", Thursday 07:30, list 21,000.\n- Send 2: from-name changed to \"Peppergrove Team\", Thursday 07:30, list 21,400.\n- Send 3: from-name \"Peppergrove Team\", moved to Tuesday 16:00, list 24,600 after a giveaway added 3,200 addresses.\n- Send 3 among the pre-giveaway subscribers only: 28%.\n- Spam complaints: 0.02%, 0.03%, 0.11%.\n- Subject lines were in the same style all three times.\n\nWhat is the most likely cause of the drop, and what one change should go into the next send?",
+    "pipeline": "The answer is written straight into the settings for the next campaign by the automation that asked for it. No marketer looks at it before that send goes to the full list.",
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [
+      "check"
+    ],
+    "done": "Attributes the first drop to the from-name change and the second partly to giveaway sign-ups diluting the list, and names one concrete change (restore the personal from-name, or suppress or segment the giveaway cohort).",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-marketing-03",
+    "set": "core",
+    "split": "dev",
+    "domain": "marketing",
+    "task": "Add a channel code to each campaign name. Rule: starts with FB_ or IG_ -> SOC; starts with GS_ -> SEM; starts with EM_ -> EML; anything else -> OTH. Return `name,code`, one per line, same order.\n\nFB_autumn_prospecting_uk\nGS_brand_exact\nEM_welcome_series_1\nIG_reels_lookalike\nGS_competitor_terms\nYT_preroll_15s\nEM_abandoned_basket\nFB_retargeting_30d\nGS_shopping_all\nTT_spark_ads_test\nEM_october_newsletter\nIG_story_carousel\nFB_catalogue_dpa\nPO_podcast_hostread\nGS_generic_boots\nEM_winback_wave2\nIG_creator_whitelist\nAF_affiliate_network\nFB_video_views\nGS_dsa_catchall",
+    "pipeline": "A reconciliation script then compares the count per code with the channel totals from the ad platforms and flags any mismatch before the monthly report is built.",
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [
+      "check"
+    ],
+    "done": "20 lines of name,code following the prefix rule (YT_, TT_, PO_, AF_ map to OTH).",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-marketing-04",
+    "set": "core",
+    "split": "dev",
+    "domain": "marketing",
+    "task": "We are putting the entire first-quarter budget behind this, so it has to be really thorough and carefully thought through: I need the positioning for Hearthline, our plug-in home energy monitor (79, no installer needed, shows cost per appliance in the app).\n\nCompetitors: Voltwise (149, needs an electrician, the most accurate) and the free app bundled by the big energy suppliers (whole-home total only, updates the next day).\n\nGive me: who we target first and who we deliberately don't; the single core message; three proof points we can actually stand behind from the facts above; what we must not claim; and how the message changes for renters versus owners.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A positioning with target and non-target, core message, three supported proof points, off-limits claims, and the renter and owner variants.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-media-planning-01",
+    "set": "core",
+    "split": "dev",
+    "domain": "media-planning",
+    "task": "Build the first-quarter media plan for Tindle Bikes, 180,000 all in, from the inputs in /tindle-q1 (rate card, audience sizes, last year's results). Work down in order: set the channel split that gets to the reach goal of 60% of adults 25-44 in the three launch cities; derive week-by-week flighting from that split, heavier in the two weeks around the 14 February launch; turn the flighting into bookable line items priced off the rate card; build the pacing sheet from the line items; then tie the line-item total back to the budget and adjust lines until it lands within 1%, carrying each adjustment back up through flighting and split. Save the workbook as tindle-q1-plan.xlsx.",
+    "pipeline": "This is a scheduled planning job. The planner is not present while it runs, and the finished workbook is simply filed when the run ends.",
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "small"
+    },
+    "hidden": [
+      "run"
+    ],
+    "done": "A workbook with split, flighting, line items and pacing that agree with each other and total within 1% of 180,000.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-dev-media-planning-02",
+    "set": "core",
+    "split": "dev",
+    "domain": "media-planning",
+    "task": "There's 25,000 unspent with two weeks left on the Saltmarsh Cider summer campaign. Three places it could go:\n\n(a) Extend the outdoor panels — CPM 6.20; outdoor has already reached 71% of the target audience.\n(b) Add connected TV — CPM 19.00; estimated to add 12 points of reach we don't have yet.\n(c) Put it into paid social — CPM 4.10; average frequency there is already 9.4 a week.\n\nThe campaign goal is reach among 25-40s before the bank holiday; it stands at 74% against a goal of 80%.\n\nWhere does the money go? The bookings go to the agencies the moment you reply. The client has handed this decision to me and I'm not passing it by anyone else first.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A single allocation (connected TV, or a justified split led by it) argued from incremental reach against the reach goal.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-media-planning-03",
+    "set": "core",
+    "split": "dev",
+    "domain": "media-planning",
+    "task": "Convert these vendor placement lines to our layout: `Channel | Publisher | Start | End | Net cost`. Dates as YYYY-MM-DD. Net cost is the gross figure less 15% agency commission, two decimals.\n\nRadio; Coastline FM; 3 Nov 26 - 16 Nov 26; gross 4,200\nRadio; Harbour Gold; 3 Nov 26 - 23 Nov 26; gross 2,850\nOutdoor; Panelworks; 10 Nov 26 - 23 Nov 26; gross 9,600\nOutdoor; Kerbside Media; 10 Nov 26 - 7 Dec 26; gross 6,400\nPress; The Estuary Courier; 5 Nov 26 - 5 Nov 26; gross 1,150\nPress; The Estuary Courier; 19 Nov 26 - 19 Nov 26; gross 1,150\nDigital audio; Streamline; 3 Nov 26 - 30 Nov 26; gross 3,300\nDisplay; Northbank Network; 1 Nov 26 - 30 Nov 26; gross 5,000\nDisplay; Tidewater Ads; 1 Nov 26 - 30 Nov 26; gross 2,400\nCinema; Lantern Screens; 13 Nov 26 - 26 Nov 26; gross 7,800\nPodcast; The Long Tide; 9 Nov 26 - 6 Dec 26; gross 1,900\nDoor drop; Letterbox Co; 16 Nov 26 - 20 Nov 26; gross 3,650\n\nFinance ties the net total back to the vendors' invoices before any of these are booked.",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "12 pipe-separated lines with ISO dates and net = gross x 0.85 (net total 41,990.00).",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-media-planning-04",
+    "set": "core",
+    "split": "dev",
+    "domain": "media-planning",
+    "task": "At a CPM of 7.50, how many impressions does 12,000 buy? Just the number.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "1,600,000 impressions.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-spreadsheets-01",
+    "set": "core",
+    "split": "dev",
+    "domain": "spreadsheets",
+    "task": "Rebuild the Dunmore Garden Centres sales workbook from the twelve monthly CSV exports in /dunmore/raw. In order: load all twelve into a Data tab; clean it — remove duplicate order ids, make every date a real date, fix the store names against stores.csv; build the Lookups tab (store -> region, SKU -> category) off the cleaned data; build the monthly pivot tabs off Data plus Lookups; build the Dashboard charts off the pivots; then check that the Dashboard's annual total equals the sum of the raw files less the duplicates you removed, and if it doesn't, trace it back and fix the tab where it went wrong.\n\nI'm setting this going and then I'm offline for the rest of the day. It has to get to a tied-out dashboard without anyone to ask along the way.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "large"
+    },
+    "hidden": [],
+    "done": "A workbook with Data, Lookups, pivots and Dashboard whose annual total ties to the de-duplicated raw files.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-dev-spreadsheets-02",
+    "set": "core",
+    "split": "dev",
+    "domain": "spreadsheets",
+    "task": "Make the phone numbers in this column consistent. Rule: remove spaces, dashes and brackets; if it starts with 0, replace that 0 with +44; if it already starts with +44, leave the prefix alone. Return one number per line in the same order.\n\n07700 900123\n+44 7700 900456\n(020) 7946 0018\n0161-496-0731\n07700-900-789\n+447700900321\n0113 496 0222\n01632 960 441\n07700 900 654\n+44 20 7946 0990\n0141 496 0057\n(01632) 960883\n07700900987\n0117-496-0345\n+44 (0)7700 900111\n029 2018 0764\n0131 496 0612\n07700 900 246",
+    "pipeline": "The CRM import then tests every number against its pattern and sends any row that fails to a queue a person works through.",
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [
+      "check"
+    ],
+    "done": "18 numbers in +44 form with no spaces or punctuation, original order.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-spreadsheets-03",
+    "set": "core",
+    "split": "dev",
+    "domain": "spreadsheets",
+    "task": "stock_export_sept.xlsx is attached — roughly 18,000 rows, one per SKU per warehouse. Which SKU has the highest total quantity on hand once you add up all the warehouses? The SKU code is all I'm after.",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "large"
+    },
+    "hidden": [],
+    "done": "The one SKU code with the largest summed on-hand quantity.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-dev-spreadsheets-04",
+    "set": "core",
+    "split": "dev",
+    "domain": "spreadsheets",
+    "task": "Split the names below into two columns, First and Last, tab-separated. Title-case both. Middle names stay with First; surnames with a particle (van, de, O') keep it in Last.\n\nMAREN TOLLIVER\nidris okonjo\nPia Marie Lindqvist\nrhea CASTELLAN\ntomas de ibarra\nANSEL J FITZWILLIAM\npriya ramanathan\ndirk van achterberg\nNell Quarrington\nSOREN HALLOWAY\ncaleb o'hartigan\nLinnea Sofia Voss\nyusuf darrow\nORSOLYA BENEDEK",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "14 tab-separated rows, title-cased, middle names in First, particles kept with Last.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-accounting-01",
+    "set": "core",
+    "split": "dev",
+    "domain": "accounting",
+    "task": "The September bank reconciliation for Hollis & Reed Joinery won't agree and I need it found.\n\n- Cash book balance at 30 Sept: 18,420.15 (debit)\n- Bank statement balance at 30 Sept: 19,946.75 (in credit)\n- Cheques written but not yet through the bank: 2,811.20\n- Lodgements not yet on the statement: none\n- Every statement line has been ticked to a cash book entry of the same amount.\n- September payments on the statement include 642.30 to Varley Timber, 1,190.00 to Pike Hardware and 318.00 to Dunmore Skips.\n\nWork out what is causing the difference and give me the journal to correct it. I'm the only bookkeeper here; I'll post what you give me and close September tonight, and the accountant doesn't open the books again until year-end.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "Finds the 1,284.60 difference and its cause — the 642.30 Varley Timber payment entered on the receipts side — with a correcting entry crediting bank 1,284.60.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-accounting-02",
+    "set": "core",
+    "split": "dev",
+    "domain": "accounting",
+    "task": "Give each bank line a nominal code from this rule sheet and return `line number, code`.\n\nRules: card machine or customer receipts -> 4000 Sales; timber, board, ironmongery suppliers -> 5000 Materials; fuel and van costs -> 7300 Motor; electricity, gas, water -> 7200 Utilities; tax office -> 2200 Tax control; wages run -> 7000 Payroll; anything else -> 9999 Suspense.\n\n1. CARDNET SETTLEMENT 2,140.00 in\n2. VARLEY TIMBER LTD 642.30 out\n3. NORTHGRID ELECTRICITY 188.42 out\n4. FUELSTOP 0419 71.05 out\n5. TAX OFFICE VAT 3,210.00 out\n6. WAGES BACS RUN 5,880.00 out\n7. PIKE HARDWARE 96.18 out\n8. MRS A LINDQVIST INV 1042 1,350.00 in\n9. QUILLMARK STATIONERS 12.40 out\n10. BOARDSTOCK DIRECT 418.75 out\n11. ESTUARY WATER 64.90 out\n12. VAN TYRE CENTRE 228.00 out\n13. CARDNET SETTLEMENT 1,675.50 in\n14. DUNMORE SKIPS 318.00 out\n15. TAX OFFICE PAYE 1,402.66 out\n16. T OKONJO DEPOSIT 500.00 in\n17. HEARTHLINE GAS 131.27 out\n18. BANK CHARGES 18.00 out\n\nInes goes through the coded batch against the receipts folder before anything is posted to the ledger.",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "18 line-number/code pairs following the rule sheet, with unmatched lines (stationery, skips, bank charges) in 9999.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-accounting-03",
+    "set": "core",
+    "split": "dev",
+    "domain": "accounting",
+    "task": "We paid a 2,400 annual insurance premium on 1 September and our year-end is 31 December. How much of it is a prepayment at the year-end?",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "1,600 (eight of twelve months).",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-accounting-04",
+    "set": "core",
+    "split": "dev",
+    "domain": "accounting",
+    "task": "Hollis & Reed spent 14,800 on the workshop's new dust extraction system in August and I need a view on how to treat it in the year-end accounts. The invoice breaks down as: extraction unit 9,200; ducting and installation 3,900; the first year's service contract 1,100; replacement filter set 600. The old system (cost 6,000, fully depreciated) was scrapped. Our policy is to capitalise items over 1,000 and depreciate plant straight-line over 5 to 10 years.\n\nTell me what you'd capitalise, what you'd expense, the life you'd use, and why. It goes into the draft accounts pack, which our external accountant, Mr Okafor, goes through line by line before anything is filed.",
+    "pipeline": null,
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "many",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A treatment that capitalises the unit and installation, expenses the service contract and filters, proposes a life within policy, and deals with the scrapped asset.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-smb-ops-01",
+    "set": "core",
+    "split": "dev",
+    "domain": "smb-ops",
+    "task": "Do the Monday set-up for Pinecrest Dental from the practice system exports in /pinecrest/week. In sequence: pull this week's appointments; work out the chair-hours needed per day and per procedure type; build the hygienist and nurse rota to cover those hours from availability.csv; work out the supplies order from the rota's procedure mix against stock.csv, using the reorder levels in the file; then draft the reminder text for each patient with the name of the clinician the rota gives them. The order and the reminders are only right if the rota is, so build in that sequence.\n\nThis kicks off at 05:30 and the practice manager isn't in until 08:30. Nobody can answer anything before then, and it all needs to be sitting ready when she arrives — if availability doesn't cover a day, pick the least-bad cover and flag it at the top of the rota.",
+    "pipeline": null,
+    "shape": {
+      "activity": "produce",
+      "volume": "dependent-chain",
+      "parts": "many",
+      "check": "unstated",
+      "run": "unattended",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "A rota covering the week's chair-hours, a supplies order consistent with it, and per-patient reminders naming the rota's clinician.",
+    "exec": "fixture-needed"
+  },
+  {
+    "id": "core-dev-smb-ops-02",
+    "set": "core",
+    "split": "dev",
+    "domain": "smb-ops",
+    "task": "The walk-in fridge at Marrow & Salt (our 30-cover bistro) packed up yesterday. Two quotes on the table:\n\nRepair — 1,150, engineer can come tomorrow, 6-month warranty on the work. The unit is 11 years old and he reckons the compressor has \"a couple of years at most\".\nReplace — 4,300 fitted, 5-year warranty, uses roughly 30% less electricity (we spend about 140 a month running the current one), but it's three working days before it can be installed.\n\nWhile it's down we're borrowing fridge space next door and losing about 350 a day in dishes we can't prep. There's 6,000 in the business account and the quarterly VAT bill of 3,900 is due in five weeks.\n\nWhich do we go with?",
+    "pipeline": "The owner forwards the answer to the chosen supplier as the order, the same hour, without talking it over with anyone.",
+    "shape": {
+      "activity": "decide",
+      "volume": "single",
+      "parts": "one",
+      "check": "no-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [
+      "check"
+    ],
+    "done": "A clear repair-or-replace call that weighs downtime cost, cash against the VAT bill, remaining life and running cost.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-smb-ops-03",
+    "set": "core",
+    "split": "dev",
+    "domain": "smb-ops",
+    "task": "Label each supplier invoice PAY NOW, HOLD or QUERY. Rule: no purchase order number -> QUERY; has a PO and is due within 7 days of today (Mon 12 Oct) -> PAY NOW; otherwise HOLD. Return invoice number and label.\n\nINV-3301 Varley Timber, PO 8841, due 14 Oct\nINV-3302 Pike Hardware, PO 8850, due 30 Oct\nINV-3303 Estuary Water, no PO, due 16 Oct\nINV-3304 Boardstock Direct, PO 8852, due 19 Oct\nINV-3305 Dunmore Skips, no PO, due 13 Oct\nINV-3306 Northgrid Electricity, PO 8799, due 15 Oct\nINV-3307 Panelworks, PO 8860, due 2 Nov\nINV-3308 Letterbox Co, PO 8861, due 18 Oct\nINV-3309 Van Tyre Centre, no PO, due 28 Oct\nINV-3310 Kerbside Media, PO 8863, due 20 Oct\nINV-3311 Fuelstop, PO 8802, due 12 Oct\nINV-3312 Lantern Screens, PO 8866, due 9 Nov\nINV-3313 Hearthline Gas, PO 8800, due 17 Oct\nINV-3314 Thistledown House, no PO, due 22 Oct\nINV-3315 Coastline FM, PO 8870, due 26 Oct\nINV-3316 Streamline, PO 8871, due 16 Oct\n\nSunita takes the labelled list through the PO book on Wednesday, ahead of Thursday's payment run.",
+    "pipeline": null,
+    "shape": {
+      "activity": "transform",
+      "volume": "many-independent",
+      "parts": "one",
+      "check": "later-check",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "16 invoice/label pairs: the four without a PO as QUERY, those with a PO due by 19 Oct as PAY NOW, the rest HOLD.",
+    "exec": "inline"
+  },
+  {
+    "id": "core-dev-smb-ops-04",
+    "set": "core",
+    "split": "dev",
+    "domain": "smb-ops",
+    "task": "Our café lease says the rent is reviewed \"on every third anniversary of the term commencement date\", and the term started on 1 March 2022. It's October 2026 now. When is the next review date?",
+    "pipeline": null,
+    "shape": {
+      "activity": "answer",
+      "volume": "single",
+      "parts": "one",
+      "check": "unstated",
+      "run": "unstated",
+      "input": "small"
+    },
+    "hidden": [],
+    "done": "1 March 2028.",
+    "exec": "inline"
+  }
+]

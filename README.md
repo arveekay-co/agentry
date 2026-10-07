@@ -3,18 +3,18 @@
 Reusable plugins for AI coding agents — **Claude Code** and **OpenAI Codex** — from one
 marketplace: capability-tier subagents, day-to-day workflow skills, and vendored third-party skills.
 
-**Built for Claude Code first.** The Codex groundwork is in place: a Codex catalog, Codex manifests
-for plugins that can run there, and a validator that checks both hosts. Day-to-day development,
-though, targets Claude Code and Claude models. The first-party plugins run on Claude Code only, and
-where a plugin pins a model it pins a Claude model (`crew`'s tiers run Claude Opus and Sonnet). Codex
-support is added one plugin at a time, and the table below shows where each plugin stands.
+**Built for Claude Code first.** Day-to-day development targets Claude Code and Claude models; where
+a plugin pins a model it pins a Claude model (`crew`'s tiers run Claude Opus and Sonnet). The Codex
+groundwork is in place: a Codex catalog, Codex manifests for plugins that can run there, and a
+validator that checks both hosts. Codex support is added one plugin at a time, and the table below
+shows where each plugin stands.
 
 ## Plugins
 
 | Plugin | What it does | Claude Code | Codex |
 |---|---|:-:|:-:|
-| [`crew`](plugins/crew/) | Five generic capability-tier subagents (minimal → exhaustive) that differ only in the model and effort each pins; other plugins dispatch them by name. | ✓ | — |
-| [`productivity`](plugins/productivity/) | Commit with a Conventional Commits message, create branches with Conventional Branch names, open a PR against the branch it was cut from, merge by the `main`/`develop` workflow on a command you type, and hold a session, or rewrite a file, to plain language. Installs `crew` automatically. | ✓ | — |
+| [`crew`](plugins/crew/) | Five generic capability-tier subagents (minimal → exhaustive) that differ only in the model and effort each pins. A session picks one by the shape of the work, a `tier` skill picks one for a plugin step, and other plugins dispatch them by name. | ✓ | — |
+| [`productivity`](plugins/productivity/) | Commit with a Conventional Commits message, create branches with Conventional Branch names, open a PR against the branch it was cut from, merge by the `main`/`develop` workflow on a command you type, and hold a session, or rewrite a file, to plain language. Installs `crew` automatically (Claude Code ≥ 2.1.143). | ✓ | — |
 | [`unslop`](plugins/vendor/unslop/) | Three user-invoked guardrails that strip the tells making UI, code, and prose read as AI-generated. Vendored from [JCarterJohnson/vibecoded-design-tells](https://github.com/JCarterJohnson/vibecoded-design-tells). | ✓ | ✓ |
 
 A dash means the plugin relies on something that host does not support: Codex plugins cannot ship

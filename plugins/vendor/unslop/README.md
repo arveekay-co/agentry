@@ -29,10 +29,13 @@ even if they never say vibe-coded"), which would fire them on most UI, code, and
 
 | Host | Install | Invoke |
 |---|---|---|
-| Claude Code | `/plugin marketplace add arveekay-co/agentry`, then `/plugin install unslop@agentry` | `/unslop:unslop-ui`, `/unslop:unslop-code`, `/unslop:unslop-text` |
+| Claude Code | `/plugin marketplace add arveekay-co/agentry`, then `/plugin install unslop@agentry`, then `/reload-plugins` | `/unslop:unslop-ui`, `/unslop:unslop-code`, `/unslop:unslop-text` |
 | Codex | `codex plugin marketplace add arveekay-co/agentry`, then `codex plugin add unslop@agentry` | Pick the skill from `/skills`, or mention it by name |
 
 No runtime dependencies beyond Python 3 — the scanners use the standard library only.
+
+To run your in-progress edits instead of the published release, use the dev channel — see
+[`plugins/README.md`](../../README.md#dev-channel).
 
 ## Usage
 
@@ -40,12 +43,14 @@ Each `SKILL.md` documents a build mode (before you write) and an audit mode (on 
 carries its own ranked `references/tells.md`.
 
 The skills document their scanners as `python3 scripts/<scanner>.py <path>`, relative to the skill
-directory. From a project, give the installed path instead (Claude Code shown):
+directory. In audit mode the agent runs the scanner for you. To run one yourself, give the installed
+path — on Claude Code, the plugin cache, under the installed version:
 
 ```bash
-python3 "$CLAUDE_PLUGIN_ROOT/skills/unslop-ui/scripts/devibe_scan.py" ./src
-python3 "$CLAUDE_PLUGIN_ROOT/skills/unslop-code/scripts/unslop_code_scan.py" ./src
-python3 "$CLAUDE_PLUGIN_ROOT/skills/unslop-text/scripts/unslop_text_scan.py" ./drafts
+UNSLOP=~/.claude/plugins/cache/agentry/unslop/<version>
+python3 "$UNSLOP/skills/unslop-ui/scripts/devibe_scan.py" ./src
+python3 "$UNSLOP/skills/unslop-code/scripts/unslop_code_scan.py" ./src
+python3 "$UNSLOP/skills/unslop-text/scripts/unslop_text_scan.py" ./drafts
 ```
 
 Each takes `--severity high` and `--json`, and exits with the count of high-severity findings, so a
@@ -64,8 +69,8 @@ CI step can gate on it.
 1. **Layout** (`files` in `vendor.json`): upstream's `skill/`, `unslop-ai-code/skill/`, and
    `unslop-ai-text/skill/` become `skills/unslop-ui/`, `skills/unslop-code/`, and
    `skills/unslop-text/`, so each directory name matches its skill name. Only each skill's
-   `SKILL.md`, `references/`, and `scripts/` are vendored; the `.skill` zips, per-skill READMEs, and
-   the research corpus are not.
+   `SKILL.md`, `references/`, and `scripts/`, plus upstream's `LICENSE`, are vendored; the `.skill`
+   zips, per-skill READMEs, and the research corpus are not.
 2. **User-invoked on Claude Code** ([`patches/0001-user-invoked-only.patch`](patches/0001-user-invoked-only.patch)):
    adds `disable-model-invocation: true` to each `SKILL.md`.
 3. **User-invoked on Codex** ([`overlay/`](overlay/)): an `agents/openai.yaml` per skill with

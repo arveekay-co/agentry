@@ -295,7 +295,9 @@ message of "Allow squash merging" to "Default to pull request title and descript
 as a Conventional Commit, with the title as the header line and the PR body as the body.
 
 **CI checks.** `check-message.sh` and `check-branch.sh` are plain bash with no dependencies, and
-both read stdin. Copy them from `build/skills/git/scripts/` into your repository, for example to
+both read stdin. Copy them from
+[`build/skills/git/scripts/`](https://github.com/arveekay-co/agentry/tree/main/plugins/productivity/build/skills/git/scripts)
+into your repository, for example to
 `.github/scripts/`, and run them on the PR title and the head branch:
 
 ```yaml
@@ -327,13 +329,17 @@ The explorer is `crew:balanced`, dispatched through the Agent tool. That tier sh
 
 ```json
 "dependencies": [
-  { "name": "crew", "version": "^3.0.0" }
+  { "name": "crew", "version": ">=3.0.0 <5.0.0" }
 ]
 ```
 
 Installing `productivity` installs `crew` with it, so the explorer runs at the same pinned model and
-effort on every machine. **Write the tier as `crew:balanced`, never `balanced`.** Claude Code
-registers a plugin's agents under `<plugin>:<name>`.
+effort on every machine. From crew 4, a session that hands work to a subagent
+also picks a crew tier by itself, by the shape of the work
+([how](../crew/README.md#how-a-tier-gets-picked)).
+
+**Write the tier as `crew:balanced`, never `balanced`.** Claude Code registers a plugin's agents
+under `<plugin>:<name>`.
 
 ## Evals
 
@@ -357,8 +363,10 @@ One path has no case, because a run is one prompt: a plain "yes" after a printed
 - `auto` cases send plain words in auto permission mode. `fire` cases must start the skill. `skip`
   cases are near-misses, such as staging, amending, or rebasing, that must not start it.
 
-Run from the repo root. Each run is a real Claude Code session, so a full pass at 3 runs each takes
-hours. Stage it: the typed cases once, then one tag at a time, then 3 runs for the tags you changed.
+Run from the repo root. Each run is a real Claude Code session: it needs an authenticated `claude`
+CLI and spends real usage, and a full pass at 3 runs each takes hours. `--jobs N` sets how many
+runs go in parallel (default 4); `--keep` keeps every run's directory, where only failed runs keep
+theirs by default. Stage it: the typed cases once, then one tag at a time, then 3 runs for the tags you changed.
 
 ```bash
 node plugins/productivity/evals/run.mjs --tag typed --runs 1   # finds a missing allowed-tools entry

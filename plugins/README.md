@@ -23,15 +23,17 @@ is also the **dev-channel marketplace root** for both hosts.
 ## Dev channel
 
 The dev channel (`agentry-dev`) loads plugins from your working tree instead of a release. Its
-catalogs list the same plugins as stable, with `./<name>/build` sources.
+catalogs list the same plugins as stable, with `./` working-tree sources — the shape per host is in
+[Registering a plugin in the catalogs](#registering-a-plugin-in-the-catalogs).
 
 **Dev replaces stable; it does not install alongside it.** Both answer to the same `/<plugin>:`
-namespace, so disable the stable copy first.
+namespace, so take the stable copy out first: disable it on Claude Code, remove it on Codex.
 
 ### Claude Code
 
 ```
 /plugin marketplace add <path-to-this-repo>/plugins
+/plugin disable <plugin>@agentry         # the stable copy, when installed
 /plugin install <plugin>@agentry-dev     # choose local scope ("in this repo only")
 /reload-plugins                          # after every edit, and after any /plugin change
 ```
@@ -46,6 +48,7 @@ point it at a git worktree, `/plugin marketplace remove agentry-dev`, then add
 
 ```
 codex plugin marketplace add <path-to-this-repo>/plugins
+codex plugin remove <plugin>@agentry     # the stable copy, when installed
 codex plugin add <plugin>@agentry-dev
 ```
 
@@ -59,11 +62,10 @@ Authoring is human-led and AI-assisted: the human drives intent and approves eac
 
 1. **Name and goal.** Define what the plugin is for, then name it (kebab-case).
 2. **Build it.**
-   1. Create `plugins/<name>/build/.claude-plugin/plugin.json` with `name`, `description`,
-      `version`, `license` (`MIT`), `author`, `homepage`, and `repository`.
-   2. Write the components under `build/` — `skills/<skill>/SKILL.md`, plus `agents/`, `hooks/`,
-      `scripts/` as needed. Set `disable-model-invocation: true` on any skill meant to be run by
-      name.
+   1. Create `plugins/<name>/build/.claude-plugin/plugin.json` with the manifest fields in
+      [AGENTS.md § Per-plugin contract](../AGENTS.md#per-plugin-contract); `license` is `MIT`.
+   2. Write the components under `build/`, in the component directories the same contract lists.
+      Set `disable-model-invocation: true` on any skill meant to be run by name.
    3. Decide Codex support — [Host support](#host-support).
    4. Test what is worth testing (evals for skills whose output quality matters, fixture tests for
       hooks), kept beside the plugin so a later change can re-run them.
@@ -71,8 +73,10 @@ Authoring is human-led and AI-assisted: the human drives intent and approves eac
    6. Write `plugins/<name>/README.md`: what it does, install, usage.
 3. **Register** it in the catalogs — [below](#registering-a-plugin-in-the-catalogs) — and add a
    row to the root README's plugin table.
-4. **Merge.** `node --test "scripts/test/*.test.mjs" && node scripts/validate.mjs` must pass; CI
-   runs the same on the PR and tags the first release on merge.
+4. **Merge.** `node --test "scripts/test/*.test.mjs" && node scripts/validate.mjs` must pass
+   (Node ≥ 24). Without the `claude` CLI on `PATH`, the local run warns and skips
+   `claude plugin validate --strict`. CI runs the tests and `node scripts/validate.mjs --ci` on the
+   PR, where `--ci` makes the CLI required, and tags the first release on merge.
 
 Set `version` per semver — **MAJOR** breaking, **MINOR** additive, **PATCH** fix/doc, `-rc.N` for a
 release candidate. Bumping it is what triggers a release.
@@ -83,9 +87,10 @@ A plugin ships to Codex when **every** component it ships works there. The rules
 version parity, user-invoked skills, hooks — are in [AGENTS.md § Host support](../AGENTS.md#host-support).
 To make a plugin Codex-hosted:
 
-1. Add `build/.codex-plugin/plugin.json`: the same `name`, `version`, `description`, `author`,
-   `license`, `homepage`, `repository`, plus `"skills": "./skills/"` (and `mcpServers` / `hooks`
-   paths if it ships them) and an `interface` block (`displayName`, `shortDescription`,
+1. Add `build/.codex-plugin/plugin.json`: the Claude Code manifest's fields with the same values
+   ([AGENTS.md § Per-plugin contract](../AGENTS.md#per-plugin-contract)), plus
+   `"skills": "./skills/"` (and `mcpServers` / `hooks` paths if it ships them) and an `interface`
+   block (`displayName`, `shortDescription`,
    `developerName`, `category`). Model: [`vendor/unslop/build/.codex-plugin/plugin.json`](vendor/unslop/build/.codex-plugin/plugin.json).
 2. For each user-invoked skill, add `skills/<skill>/agents/openai.yaml`:
 

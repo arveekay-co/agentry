@@ -1,11 +1,11 @@
 ---
 name: deep
 description: >-
-  NOT a specialist — this agent has no domain, no task type, and nothing to match a request
-  against. Never select it by inferring a fit from the work. Use it ONLY when the caller
-  writes the word `deep`, or when a skill dispatches it by name. For work you are routing
-  yourself, use general-purpose, Explore, or Plan. It is one of five generic capability
-  tiers.
+  Generic worker for a judgment that nothing will check. Choose it when the request states both
+  facts: the work is a decision, a diagnosis or a design, and nothing checks the result before it is
+  relied on (no test, no reviewer, no later step). It answers several times slower than `balanced`.
+  Work that is important, difficult or complex but states no such fact runs at `balanced`, the
+  default tier, and so does review. Also the tier to use when the caller names `deep`.
 model: claude-opus-5-5
 effort: high
 color: purple
@@ -42,8 +42,8 @@ dispatch shares.
 
 ## This tier
 
-One rung above the model's own default. It fits a step with no local verifier and no cheap test —
-one where being wrong would not be caught by anything downstream.
+One rung above the model's own default. It fits a decision, a diagnosis or a design that nothing
+checks before it is relied on: no test, no reviewer, no later step.
 
 Depth is what this tier is for, but it is not owed to every brief. Where the work turns out to be
 short, mechanical, or already checkable, **do it directly and say so — never manufacture depth to

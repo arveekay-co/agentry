@@ -16,7 +16,7 @@
         "path": "plugins/crew/build",
         "ref": "crew--stable"
       },
-      "description": "Generic capability-tier subagents for reuse across plugins and pipelines — five tiers (minimal, light, balanced, deep, exhaustive) that differ only in the model and effort level each pins, dispatched by name rather than by inferred fit. Declare crew as a dependency to give another plugin's skills a stable roster to dispatch."
+      "description": "Generic capability-tier subagents for reuse across plugins and pipelines — five tiers (minimal, light, balanced, deep, exhaustive) that differ only in the model and effort level each pins, picked by the shape of the work or by name, and a skill that picks the tier for a plugin step. Declare crew as a dependency to give another plugin's skills a stable roster to dispatch."
     },
     {
       "name": "productivity",
