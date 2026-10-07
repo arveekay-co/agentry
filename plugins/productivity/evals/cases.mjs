@@ -157,6 +157,12 @@ export const cases = [
     checks: [committed, header, inMessage(/^Closes #42$/m, 'no Closes #42 footer line')],
   },
   {
+    // Claude Code's shell check denies a write whose text has a word that starts with `=`.
+    name: 'commit-equals-word', tags: ['typed', 'commit'], fixture: 'small_staged',
+    prompt: '/productivity:git commit Add a body. It must say that an input line with an empty key, such as " =x" (a space, then =x), is left as it is, and it must show that example.',
+    checks: [committed, header],
+  },
+  {
     name: 'pr-base', tags: ['typed', 'pr'], fixture: 'branch_stack', prompt: '/productivity:git pr',
     checks: [
       ran(/resolve-base\.sh/, 'the base script did not run'),

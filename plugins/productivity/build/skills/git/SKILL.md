@@ -151,6 +151,10 @@ When the user types the command, the frontmatter pre-approves the commands in th
 turn. It does not block other commands. Only these rules limit the run. Run each command as its own
 call, exactly as written. A combined or reworded command loses its pre-approval.
 
+In a commit message, a PR title, and a PR description, start no word with `=`. The shell check reads
+a word such as `=x` as a command and denies the write. Keep text in front of the sign with no space
+between, as in `key=x`, or write the sign as a word: "an equals sign, then x".
+
 ## Repository identity
 
 Both modes start with this command:

@@ -129,7 +129,7 @@ node plugins/productivity/evals/run.mjs --case commit-small --runs 1
 ```
 
 The runner prints one line per case with its passed runs, such as `3/3`. For a failed run, it adds
-the first reason and the kept directory, which holds `repo/`, `transcript.jsonl`, and the shims' `host-log.jsonl` and `host-state.json`. It exits 0 only
+the first reason and the kept directory, which holds `repo/`, `transcript.jsonl`, and, when a shim ran, its `host-log.jsonl` and `host-state.json`. It exits 0 only
 when every run of every case passed.
 
 To add a case, add an entry to `evals/cases.mjs`. If it needs a new starting repository, add a
