@@ -10,10 +10,10 @@ Send the explorer with the Agent tool:
 
 ````
 Read only. Do not edit, write, stage, commit, or push. Do not use cd or git -C.
-First, run git rev-parse --absolute-git-dir. If the output is not
+First, run git rev-parse --absolute-git-dir. Compare the output with
 <identity>
-you are in a different repository: run nothing else, and report only that
-output under NOT CHECKED.
+If they differ, you are in a different repository. Run nothing else. Report
+only that output under NOT CHECKED.
 Run only the commands below. Do not read files from disk: the working tree can
 hold changes that are not in this <commit | PR>.
 
@@ -23,7 +23,7 @@ Report in exactly this format. Write "none" for an empty label. Quote names and
 error lines exactly. Do not paste large parts of the diff.
 
 LOG:          (commit) the log lines, verbatim
-COMMITS:      (PR) per commit: short hash, subject, and the stated reason in a
+COMMITS:      (PR) per commit: short hash, header line, and the stated reason in a
               short quote. Mark wip, fixup!, and commits reverted in the range.
 STAT:         files changed, insertions, deletions
 CHANGES:      per change: before -> after, and side effects. Most important
@@ -31,7 +31,7 @@ CHANGES:      per change: before -> after, and side effects. Most important
 BREAKING:     what breaks for a user of this code, with the evidence
 ERROR TEXT:   error or log lines that the change adds, fixes, or handles
 NUMBERS:      figures written in the diff or the commit messages
-REFERENCES:   issue numbers, commit hashes, and trailers
+REFERENCES:   issue numbers, commit hashes, and footers
 TESTS:        test files added or changed, and what they cover
 BINARY:       binary files
 MISMATCH:     (PR) where a commit message says what the diff does not show

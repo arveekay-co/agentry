@@ -31,8 +31,16 @@ problems=()
 if ! $title_only; then
   [[ $msg == *$'\n'* && ${msg#*$'\n'} != $'\n'* && -n ${msg#*$'\n'} ]] &&
     problems+=("put one blank line after the header")
-  [[ $subject =~ ^[a-z]+(\([^\)]*\))?!: && $msg != *$'\nBREAKING CHANGE: '* ]] &&
-    problems+=("header has ! but the message has no 'BREAKING CHANGE: ' footer")
+  # A footer counts only in the last paragraph. BREAKING-CHANGE is the same token.
+  last=${msg##*$'\n\n'}
+  [[ $msg == *$'\n\n'* ]] || last=
+  bang=false; footer=false
+  [[ $subject =~ ^[a-z]+(\([^\)]*\))?!: ]] && bang=true
+  [[ $'\n'$last =~ $'\n'BREAKING[\ -]CHANGE:\ [^[:space:]] ]] && footer=true
+  $bang && ! $footer &&
+    problems+=("header has ! but the last paragraph has no 'BREAKING CHANGE: <description>' footer: keep all footers in one paragraph")
+  $footer && ! $bang &&
+    problems+=("message has a 'BREAKING CHANGE: ' footer but the header has no ! before the colon")
 fi
 
 (( ${#problems[@]} == 0 )) && exit 0

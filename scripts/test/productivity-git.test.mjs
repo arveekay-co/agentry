@@ -619,7 +619,8 @@ function assertFlags(cli, args, flags) {
 test('contract: twg accepts the flags the skill uses', { skip: which('twg') ? false : 'twg is not on PATH' }, () => {
   assertFlags('twg', [], ['--output', '--output-summary', '--select']);
   assertFlags('twg', ['bitbucket', 'repo', 'get'], ['--workspace', '--repo']);
-  assertFlags('twg', ['bitbucket', 'pull-requests', 'query'], ['--source', '--state']);
+  assertFlags('twg', ['bitbucket', 'pull-requests', 'query'], ['--source', '--dest', '--state']);
+  assertFlags('twg', ['bitbucket', 'pull-requests', 'merge'], ['--pull-request', '--merge-strategy', '--merge-message', '--keep-source-branch']);
   assertFlags('twg', ['bitbucket', 'pull-requests', 'create'], ['--source', '--dest', '--draft', '--title', '--description-file']);
   assertFlags('twg', ['bitbucket', 'pull-requests', 'update'], ['--pull-request', '--title', '--description-file', '--dest']);
 });
@@ -627,7 +628,8 @@ test('contract: twg accepts the flags the skill uses', { skip: which('twg') ? fa
 test('contract: gh accepts the flags the skill uses', { skip: which('gh') ? false : 'gh is not on PATH' }, () => {
   assertFlags('gh', ['pr', 'create'], ['--base', '--draft', '--title', '--body-file']);
   assertFlags('gh', ['pr', 'edit'], ['--title', '--body-file', '--base']);
-  assertFlags('gh', ['pr', 'list'], ['--head', '--state', '--json']);
+  assertFlags('gh', ['pr', 'list'], ['--head', '--base', '--state', '--json']);
+  assertFlags('gh', ['pr', 'merge'], ['--squash', '--merge', '--match-head-commit', '--subject', '--body-file']);
   assertFlags('gh', ['repo', 'view'], ['--json', '--jq']);
 });
 

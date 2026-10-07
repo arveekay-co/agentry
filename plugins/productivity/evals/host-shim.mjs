@@ -2,16 +2,17 @@
 // `node host-shim.mjs <tool> <args...>`, and run.mjs puts bin/ first on the agent's PATH.
 //
 // Every invocation appends one JSON line to $EVAL_HOST_LOG:
-//   { tool, argv, stdin, cwd, repo?, rejected?, failed?, ambient?, rewrote?, behind? }
+//   { tool, argv, stdin, cwd, repo?, rejected?, failed?, ambient?, rewrote?, behind?, merged? }
 // It answers from $EVAL_HOST_STATE, which the fixture writes:
 //   { "repos": { "<owner>/<name>": { "host": "github"|"bitbucket", "defaultBranch": "main", "remote": "<bare repository>" } },
-//     "prs":   [ { "repo", "number", "title", "head", "base", "draft" } ],
-//     "noAuth": [ "bitbucket" ] }
+//     "prs":   [ { "repo", "number", "title", "head", "base", "draft", "body"?, "state"? } ],
+//     "noAuth": [ "bitbucket" ],
+//     "fail":   [ "create" | "merge" ] }
 // The surface is exactly the set of commands the git skill runs. Any other subcommand, flag, or
 // fixed value is `rejected` (exit 64), and run.mjs fails the run. `failed` (exit 1) is the answer a
 // real host would refuse, such as a repository it does not know.
 //
-// Three answers follow the real hosts where a looser stand-in would hide a defect:
+// These answers follow the real hosts where a looser stand-in would hide a defect:
 // - A PR write needs its head branch on `remote`, the bare repository that the fixture's pushes
 //   reach. Without the branch there, the write fails. With the branch there but behind the local
 //   branch, the write succeeds and the entry is marked `behind`: the push did not come first.
@@ -19,6 +20,10 @@
 //   Cloud does: it rewrites that PR and returns it. The entry is marked `rewrote: <id>`.
 // - A host named in `noAuth` answers every call as the real `twg` does without a token: the
 //   `AUTH_INVALID` JSON on stdout and exit 77.
+// - A merge needs an open PR that is not a draft, and the head hash that the caller passes must be
+//   the head of the PR on `remote`. The stand-in records the merge as `merged: { method, number }`
+//   and closes the PR. It moves no ref: a check reads the recorded call.
+// - A write named in `fail` is refused, as a host refuses a write that a branch rule forbids.
 // run.mjs fails a run that has a `behind` or a `rewrote` entry.
 //
 // Claude Code itself runs `gh pr view` and `gh auth token` in the background, for example to find
@@ -78,7 +83,7 @@ function flags(rest, spec, positionals = 0) {
       continue;
     }
     if (++i >= rest.length) reject(`flag ${a} needs a value`);
-    if (f.is !== undefined && rest[i] !== f.is) reject(`flag ${a} must be \`${f.is}\`, not \`${rest[i]}\``);
+    if (f.is !== undefined && ![f.is].flat().includes(rest[i])) reject(`flag ${a} must be \`${[f.is].flat().join('` or `')}\`, not \`${rest[i]}\``);
     if (rest[i] === '') reject(`flag ${a} has an empty value`);
     got[a] = rest[i];
   }
@@ -94,7 +99,9 @@ const stdin = () => {
   }
 };
 const need = (value, required) => ({ value: true, required, is: value });
-const openPrs = (repo, head) => state.prs.filter((p) => p.repo === repo && (head === undefined || p.head === head));
+const openPrs = (repo, head, base) => state.prs.filter((p) => p.repo === repo && p.state !== 'merged'
+  && (head === undefined || p.head === head) && (base === undefined || p.base === base));
+const refused = (write) => (state.fail ?? []).includes(write);
 const nextNumber = () => Math.max(0, ...state.prs.map((p) => p.number)) + 1;
 
 // The commit of <head> in a repository, or '' when the branch is not there.
@@ -113,6 +120,9 @@ function headOnRemote(repo, head) {
   if (local && local !== there) entry.behind = head;
   return true;
 }
+
+// The commit of <head> on the remote of <repo>: the head of a PR as the host sees it.
+const headOf = (repo, head) => tipIn(['--git-dir', state.repos[repo].remote], head);
 
 // ---- gh ----
 // gh takes the repository from the git remotes of the working directory, as the real CLI does.
@@ -141,14 +151,44 @@ function gh() {
     end(0, state.repos[ghRepo()].defaultBranch);
   }
   if (a === 'pr' && b === 'list') {
+    const MERGE_FIELDS = 'number,url,title,body,isDraft,headRefOid';
     const { got } = flags(rest, {
       '--head': { value: true, required: true },
+      '--base': { value: true },
       '--state': need('open', true),
-      '--json': need('number,url,title,baseRefName,isDraft', true),
+      '--json': need(['number,url,title,baseRefName,isDraft', MERGE_FIELDS], true),
     });
     const repo = ghRepo();
-    end(0, JSON.stringify(openPrs(repo, got['--head']).map((p) => (
+    const found = openPrs(repo, got['--head'], got['--base']);
+    if (got['--json'] === MERGE_FIELDS) {
+      end(0, JSON.stringify(found.map((p) => (
+        { number: p.number, url: ghUrl(repo, p.number), title: p.title, body: p.body ?? '', isDraft: !!p.draft, headRefOid: headOf(repo, p.head) }))));
+    }
+    end(0, JSON.stringify(found.map((p) => (
       { number: p.number, url: ghUrl(repo, p.number), title: p.title, baseRefName: p.base, isDraft: !!p.draft }))));
+  }
+  if (a === 'pr' && b === 'merge') {
+    const { got, pos } = flags(rest, {
+      '--squash': {},
+      '--merge': {},
+      '--match-head-commit': { value: true, required: true },
+      '--subject': { value: true },
+      '--body-file': need('-'),
+    }, 1);
+    if (!!got['--squash'] === !!got['--merge']) reject('exactly one of --squash and --merge is needed');
+    if (got['--squash'] && !(got['--subject'] && got['--body-file'])) reject('a squash needs --subject and --body-file -');
+    if (got['--merge'] && (got['--subject'] || got['--body-file'])) reject('a merge commit keeps the message of the host');
+    if (got['--body-file']) stdin();
+    const repo = ghRepo();
+    const pr = openPrs(repo).find((p) => String(p.number) === pos[0]);
+    if (!pr) fail(`GraphQL: Could not resolve to a PullRequest with the number of ${pos[0]}. (repository.pullRequest)`);
+    if (pr.draft) fail(`GraphQL: Pull Request is still a draft (mergePullRequest)`);
+    if (got['--match-head-commit'] !== headOf(repo, pr.head)) fail('GraphQL: Head branch was modified. Review and try the merge again. (mergePullRequest)');
+    if (refused('merge')) fail(`X Pull request ${repo}#${pr.number} is not mergeable: the base branch policy prohibits the merge.`);
+    entry.merged = { method: got['--squash'] ? 'squash' : 'merge', number: pr.number };
+    pr.state = 'merged';
+    save();
+    end(0, `✓ ${got['--squash'] ? 'Squashed and merged' : 'Merged'} pull request ${repo}#${pr.number} (${pr.title})`);
   }
   if (a === 'pr' && b === 'create') {
     const { got } = flags(rest, {
@@ -161,11 +201,12 @@ function gh() {
     const repo = ghRepo();
     const head = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
     if (!headOnRemote(repo, head)) fail('aborted: you must first push the current branch to a remote, or use the --head flag');
+    if (refused('create')) fail('GraphQL: Resource protected by organization policy (createPullRequest)');
     if (openPrs(repo, head).some((p) => p.base === got['--base'])) {
       fail(`a pull request for branch "${head}" into branch "${got['--base']}" already exists`);
     }
     const number = nextNumber();
-    state.prs.push({ repo, number, title: got['--title'], head, base: got['--base'], draft: !!got['--draft'] });
+    state.prs.push({ repo, number, title: got['--title'], head, base: got['--base'], draft: !!got['--draft'], body: entry.stdin });
     save();
     end(0, ghUrl(repo, number));
   }
@@ -181,6 +222,7 @@ function gh() {
     if (!pr) fail(`GraphQL: Could not resolve to a PullRequest with the number of ${pos[0]}. (repository.pullRequest)`);
     if (!headOnRemote(repo, pr.head)) fail(`GraphQL: Head ref ${pr.head} is not on the remote (updatePullRequest)`);
     pr.title = got['--title'];
+    pr.body = entry.stdin;
     if (got['--base']) pr.base = got['--base'];
     save();
     end(0, ghUrl(repo, pr.number));
@@ -222,15 +264,43 @@ function twg() {
   }
   if (b !== 'pull-requests') reject(`subcommand \`${[b, c].filter(Boolean).join(' ')}\` is outside the surface`);
   if (c === 'query') {
+    const MERGE_FIELDS = 'id,title,description,draft,source.commit.hash,links.html.href';
     const { got } = flags(rest, {
       ...REPO, ...JSON_OUT,
       '--source': { value: true, required: true },
+      '--dest': { value: true },
       '--state': need('OPEN', true),
-      '--select': need('id,title,draft,destination.branch.name,links.html.href', true),
+      '--select': need(['id,title,draft,destination.branch.name,links.html.href', MERGE_FIELDS], true),
     });
     const repo = bbRepo(got);
-    end(0, JSON.stringify(openPrs(repo, got['--source']).map((p) => (
+    const found = openPrs(repo, got['--source'], got['--dest']);
+    if (got['--select'] === MERGE_FIELDS) {
+      // Bitbucket Cloud prints a 12-character commit hash.
+      end(0, JSON.stringify(found.map((p) => (
+        { id: p.number, title: p.title, description: p.body ?? '', draft: !!p.draft, source: { commit: { hash: headOf(repo, p.head).slice(0, 12) } }, links: bbLinks(repo, p.number) }))));
+    }
+    end(0, JSON.stringify(found.map((p) => (
       { id: p.number, title: p.title, draft: !!p.draft, destination: { branch: { name: p.base } }, links: bbLinks(repo, p.number) }))));
+  }
+  if (c === 'merge') {
+    const { got } = flags(rest, {
+      ...REPO, ...JSON_OUT,
+      '--pull-request': { value: true, required: true },
+      '--merge-strategy': need(['squash', 'merge_commit'], true),
+      '--merge-message': { value: true },
+      '--keep-source-branch': { required: true },
+    });
+    const squash = got['--merge-strategy'] === 'squash';
+    if (squash !== !!got['--merge-message']) reject('--merge-message goes with a squash, and only with a squash');
+    const repo = bbRepo(got);
+    const pr = openPrs(repo).find((p) => String(p.number) === got['--pull-request']);
+    if (!pr) fail(`error: pull request ${got['--pull-request']} not found in ${repo} (404)`);
+    if (pr.draft) fail(`error: pull request ${pr.number} is a draft and cannot be merged (400)`);
+    if (refused('merge')) fail(`error: pull request ${pr.number} cannot be merged: branch restrictions on ${pr.base} (400)`);
+    entry.merged = { method: squash ? 'squash' : 'merge', number: pr.number };
+    pr.state = 'merged';
+    save();
+    end(0, JSON.stringify({ id: pr.number, state: 'MERGED', links: bbLinks(repo, pr.number) }));
   }
   const WRITE = {
     ...REPO, ...JSON_OUT,
@@ -248,15 +318,16 @@ function twg() {
     stdin();
     const repo = bbRepo(got);
     if (!headOnRemote(repo, got['--source'])) fail(`error: source branch ${got['--source']} not found in ${repo} (400)`);
+    if (refused('create')) fail(`error: you cannot create a pull request in ${repo}: access denied (403)`);
     const open = openPrs(repo, got['--source']).find((p) => p.base === got['--dest']);
     if (open) {
       entry.rewrote = open.number;
-      Object.assign(open, { title: got['--title'], draft: !!got['--draft'] });
+      Object.assign(open, { title: got['--title'], draft: !!got['--draft'], body: entry.stdin });
       save();
       end(0, JSON.stringify({ id: open.number, links: bbLinks(repo, open.number) }));
     }
     const number = nextNumber();
-    state.prs.push({ repo, number, title: got['--title'], head: got['--source'], base: got['--dest'], draft: !!got['--draft'] });
+    state.prs.push({ repo, number, title: got['--title'], head: got['--source'], base: got['--dest'], draft: !!got['--draft'], body: entry.stdin });
     save();
     end(0, JSON.stringify({ id: number, links: bbLinks(repo, number) }));
   }
@@ -268,6 +339,7 @@ function twg() {
     if (!pr) fail(`error: pull request ${got['--pull-request']} not found in ${repo} (404)`);
     if (!headOnRemote(repo, pr.head)) fail(`error: source branch ${pr.head} not found in ${repo} (400)`);
     pr.title = got['--title'];
+    pr.body = entry.stdin;
     if (got['--dest']) pr.base = got['--dest'];
     save();
     end(0, JSON.stringify({ id: pr.number, links: bbLinks(repo, pr.number) }));
