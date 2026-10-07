@@ -13,7 +13,7 @@ shows where each plugin stands.
 
 | Plugin | What it does | Claude Code | Codex |
 |---|---|:-:|:-:|
-| [`crew`](plugins/crew/) | Five generic capability-tier subagents (minimal → exhaustive) that differ only in the model and effort each pins; other plugins dispatch them by name. | ✓ | — |
+| [`crew`](plugins/crew/) | Five generic capability-tier subagents (minimal → exhaustive) that differ only in the model and effort each pins. A session picks one by the shape of the work, a `tier` skill picks one for a plugin step, and other plugins dispatch them by name. | ✓ | — |
 | [`productivity`](plugins/productivity/) | Commit with a Conventional Commits message, create branches with Conventional Branch names, open a PR against the branch it was cut from, merge by the `main`/`develop` workflow on a command you type, and hold a session to plain answers. Installs `crew` automatically (Claude Code ≥ 2.1.143). | ✓ | — |
 | [`unslop`](plugins/vendor/unslop/) | Three user-invoked guardrails that strip the tells making UI, code, and prose read as AI-generated. Vendored from [JCarterJohnson/vibecoded-design-tells](https://github.com/JCarterJohnson/vibecoded-design-tells). | ✓ | ✓ |
 

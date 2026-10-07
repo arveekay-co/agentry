@@ -8,12 +8,12 @@ effort level, and why that pair and not another.
 
 ## The fence
 
-**No file under `build/` cites anything here.** Not the agent bodies, not any skill the plugin grows
-later. A tier that knows it was seated on a 0–100 SMARTNESS score, or that its rung is the one the
-review evidence warns about, is a tier reasoning about its own placement instead of doing the work in
-front of it. The routing decision belongs to whoever writes the brief.
+**No file under `build/` cites anything here.** The agent files and the `tier` skill ship the
+routing rules — which facts select which tier — and none of the research behind them. A tier that
+knows it was seated on a 0–100 SMARTNESS score, or that its rung is the one the review evidence
+warns about, is a tier reasoning about its own placement instead of doing the work in front of it.
 
-Read this folder to *make* a routing decision. Do not hand it to the agent that runs the result.
+Read this folder to *change* a routing rule. Do not hand it to the agent that runs the result.
 
 ## What is here
 
@@ -60,6 +60,31 @@ wider than that recommendation.
 > **Why all five were adopted is an owner decision and is not recorded here.** Anyone changing the
 > roster should read §4's chooser table and §6.6's two overrides first, then write the reason down in
 > this section.
+
+**Routing change (2026-10-07, crew 4.0.0).** The roster, the names and the pins stay. What changed
+is how a tier gets picked:
+
+- **Dispatch-only-by-name is reversed.** `SYNTHESIS.md` §5 left the selector out of scope,
+  and §10 chose names a router cannot match on. That module was never built, so every plugin author
+  chose a tier by hand. The descriptions now state the facts that select each tier, and the `tier`
+  skill holds the table. Naming a tier still works.
+- **The table reads facts, not subjects.** Its rows restate the §5 boundaries as facts a brief or a
+  pipeline author can state. `minimal` and `exhaustive` — the two seats §6.6 admits by override —
+  each need two stated facts, so a session reaches them rarely and a pipeline author reaches them
+  on purpose. That keeps the wider roster without routing ordinary work to its edges.
+- **`light` lost one warrant.** "Work consumed without review" described the same fact as `deep`'s
+  boundary. `light` is now one question with a short answer, including one long input read once.
+- **Review defaults to `balanced`.** The §5 finding against review at `exhaustive` is one Opus 5
+  study, so it is a default and not a ban: a caller can name a tier.
+- **"Medium most often, high rarely" is the owner's prior, not a finding.** `balanced` is the
+  default and `deep` needs a stated fact. §5 has no per-effort measurement for writing, marketing
+  or browser work, and its knowledge-work evidence points up, not down. A quality and speed
+  comparison per effort level on the 5.5 models is the open work; the eval tasks in `../evals/` are
+  built to be reused for it. The candidates it should settle: whether `deep` earns its wait on
+  Opus 5.5, whether `minimal` and `light` both earn a seat at 5.5 prices, and whether Fable 5.1
+  belongs above `exhaustive`.
+
+`../evals/` shows that the pick follows the table. It does not show that the table is right.
 
 **Model change (2026-09-23, crew 3.1.0).** `light`, `balanced`, `deep` and `exhaustive` now run
 `claude-opus-5-5`, with the effort levels unchanged. `minimal` stayed on `claude-sonnet-5` until

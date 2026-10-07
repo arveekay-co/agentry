@@ -12,7 +12,7 @@ tooling — layout in §Structure.
 Cross-cutting rules for every task in this repo. Apply unless the user explicitly says otherwise.
 
 - **Parallelize independent work — never at the cost of quality.** Run independent operations concurrently: multiple tool calls per response, parallel subagents, batched reads. Sequence only when one step's output feeds the next.
-- **Substantive work gets a fresh-context review before it is reported done** — by an agent that did not produce it, working from the artifact and the stated criteria rather than the producing session's reasoning. Capability tiers to dispatch ship in this repo's `crew` plugin, addressed as `crew:<tier>` (selection guide: `plugins/crew/README.md`). Escalation above any tier goes to the HUMAN.
+- **Substantive work gets a fresh-context review before it is reported done** — by an agent that did not produce it, working from the artifact and the stated criteria rather than the producing session's reasoning. Capability tiers to dispatch ship in this repo's `crew` plugin, addressed as `crew:<tier>` (which tier: `plugins/crew/README.md > ## The tiers`; review runs at `crew:balanced`). Escalation above any tier goes to the HUMAN.
 
 ## Setup
 

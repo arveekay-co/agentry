@@ -279,13 +279,17 @@ The explorer is `crew:balanced`, dispatched through the Agent tool. That tier sh
 
 ```json
 "dependencies": [
-  { "name": "crew", "version": "^3.0.0" }
+  { "name": "crew", "version": ">=3.0.0 <5.0.0" }
 ]
 ```
 
 Installing `productivity` installs `crew` with it, so the explorer runs at the same pinned model and
-effort on every machine. **Write the tier as `crew:balanced`, never `balanced`.** Claude Code
-registers a plugin's agents under `<plugin>:<name>`.
+effort on every machine. From crew 4, a session that hands work to a subagent
+also picks a crew tier by itself, by the shape of the work
+([how](../crew/README.md#how-a-tier-gets-picked)).
+
+**Write the tier as `crew:balanced`, never `balanced`.** Claude Code registers a plugin's agents
+under `<plugin>:<name>`.
 
 ## Evals
 
