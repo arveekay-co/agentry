@@ -5,6 +5,8 @@ description from the commits and the diff between the two branches. The terms, t
 writing rules, and the explorer are in `SKILL.md`. Below, `<branch>` is the current branch and
 `<remote>` is its remote.
 
+Start with the identity (see Repository identity in `SKILL.md`).
+
 ## 1. Read the arguments
 
 Read the text after `pr`. Take these items out of it. The rest is context.
@@ -20,7 +22,7 @@ Read the text after `pr`. Take these items out of it. The rest is context.
 If both `--update` and `--new` appear, print the usage from `SKILL.md` and stop. Do the same if
 `--base` or `--into` names a branch that does not resolve.
 
-## 2. Find the branch and the remote
+## 2. Find the branch, the remote, and the host
 
 ```bash
 git rev-parse --abbrev-ref HEAD
@@ -38,6 +40,30 @@ Find the remote in this order:
 
 If there is no remote, or there are several and none is tracked, report that and stop.
 
+Find the host of the remote: run the `detect-host.sh` command from the Files section of `SKILL.md`,
+with `<remote>` filled in. It reads the URL of `<remote>` in this repository and prints two lines:
+
+```
+host github|bitbucket
+repo <owner>/<name>
+```
+
+If it fails, show its output exactly and stop. It fails when the remote is on neither GitHub nor
+Bitbucket Cloud, when the CLI of the host is not installed, and when the remote fetches from one
+host and pushes to another, or from one Bitbucket repository and pushes to another.
+
+The steps below give one command for each host. Run only the command of this host: `gh` for
+`github`, `twg` for `bitbucket`. For `bitbucket`, `<workspace>` is the `<owner>` part of `repo`, and
+`<slug>` is the `<name>` part. Both CLIs print the fields of a PR under different names:
+
+| In these steps | `gh` | `twg` |
+|---|---|---|
+| number | `number` | `id` |
+| URL | `url` | `links.html.href` |
+| title | `title` | `title` |
+| base of the PR | `baseRefName` | `destination.branch.name` |
+| draft | `isDraft` | `draft` |
+
 ## 3. Find the base
 
 If step 1 gave a base, validate it. It must resolve, and it must not be `<branch>`. If it fails,
@@ -53,13 +79,18 @@ git symbolic-ref --quiet --short refs/remotes/<remote>/HEAD
 ```
 
 This is a check. The output is `<remote>/<default>`. Remove the `<remote>/` prefix. If the output is
-empty, run this check:
+empty, run the check of this host:
 
 ```bash
 gh repo view --json defaultBranchRef -q .defaultBranchRef.name
 ```
 
-If neither command gives a name, leave out `<default>` below. Only the tie-break is lost. Say so in
+```bash
+twg bitbucket repo get --workspace <workspace> --repo <slug> -o json --output-summary none --select mainbranch.name
+```
+
+`gh` prints the name. `twg` prints it as `mainbranch.name`. If the command of this host gives no
+name either, leave out `<default>` below. Only the tie-break is lost. Say so in
 the report.
 
 Rank the candidates: run the `resolve-base.sh` command from the Files section of `SKILL.md`, with
@@ -84,7 +115,7 @@ row. Name the tier-1 branch in the report as the other candidate. Do the same wh
 rows are equal in all three columns. Git cannot tell which of two diverged branches came from the
 other. An explicit base settles it.
 
-Last, the base must exist on the remote, because GitHub compares against it. Run this check:
+Last, the base must exist on the remote, because the host compares against it. Run this check:
 
 ```bash
 git rev-parse -q --verify refs/remotes/<remote>/<base>
@@ -99,29 +130,38 @@ to push it.
 gh pr list --head <branch> --state open --json number,url,title,baseRefName,isDraft
 ```
 
-If the output is `[]`, no PR is open for this branch. With `--update`, report that and stop.
-Otherwise, go to step 5.
+```bash
+twg bitbucket pull-requests query --workspace <workspace> --repo <slug> --source <branch> --state OPEN -o json --output-summary none --select id,title,draft,destination.branch.name,links.html.href
+```
 
-Otherwise, a PR is already open. If step 1 gave neither `--update` nor `--new`, stop here, before
-you read any commit. Report it in this shape:
+If the command fails, show its output exactly and stop. If the output is `[]`, no PR is open for
+this branch. With `--update`, report that and stop. Otherwise, go to step 5.
+
+Any other output lists the open PRs of this branch. If step 1 gave neither `--update` nor `--new`,
+stop here, before you read any commit. Report it in this shape, with the first three lines once for
+each open PR:
 
 ```
 PR #<number> is already open for `<branch>`:
   <url>
-  <its title>  →  base: <its baseRefName>
+  <its title>  →  base: <the base of the PR>
 
   /productivity:git pr --update               rewrite #<number>'s title and description from the current commits
-  /productivity:git pr --new --base <other>   open a second PR — GitHub allows one open PR per head→base pair,
+  /productivity:git pr --new --base <other>   open a second PR — the host keeps one open PR per branch→base pair,
                                               so a new one needs a different base
 ```
 
 If the base from step 3 is not the base of the open PR, name it in the report. That difference is
 the reason why `--new` can be the right choice.
 
-- With `--update`, keep the PR number for step 7. If step 1 gave no explicit base, use the open PR's
-  `baseRefName` as the base from here on, because the PR compares against it.
-- With `--new`, compare the base from step 3 with the `baseRefName` of the open PR. If they are
-  equal, GitHub refuses a second PR. Report that and stop, before the range is read.
+- With `--update`, select the PR to rewrite. One open PR is the selected one. Of several, it is the
+  one whose base is the explicit base from step 1. If no explicit base selects one, list them, ask
+  for the base, and stop. Keep the number of the selected PR for step 7. If step 1 gave no explicit
+  base, use the base of the selected PR as the base from here on, because the PR compares against
+  it.
+- With `--new`, compare the base from step 3 with the base of every open PR in the list. If one is
+  equal, there is no second PR to open: GitHub refuses it, and Bitbucket rewrites the open PR.
+  Report that and stop, before the range is read.
 
 ## 5. Read the range
 
@@ -176,7 +216,8 @@ it prints a problem, fix the title and check again. Then go to step 7.
 
 ## 7. Push, then open or update
 
-GitHub needs the branch on the remote before it can compare it:
+The host needs the branch on the remote before it can compare it. Check the identity (see
+`SKILL.md`). Then push:
 
 ```bash
 git push --set-upstream <remote> HEAD
@@ -185,7 +226,8 @@ git push --set-upstream <remote> HEAD
 If the push is rejected, the remote branch has moved. Show the output exactly and stop. The user
 decides how to resolve the divergence. Do not use `--force`. It can delete work on the remote.
 
-For a new PR:
+Check the identity again. This check comes before the one PR write of the run, a new PR or an
+update. For a new PR, run the command of the host:
 
 ```bash
 gh pr create --base <base> --draft --title '<title>' --body-file - <<'EOF'
@@ -193,9 +235,15 @@ gh pr create --base <base> --draft --title '<title>' --body-file - <<'EOF'
 EOF
 ```
 
+```bash
+twg bitbucket pull-requests create --workspace <workspace> --repo <slug> --source <branch> --dest <base> --draft --title '<title>' --description-file /dev/stdin -o json --output-summary none --select id,links.html.href <<'EOF'
+<description>
+EOF
+```
+
 - If step 1 read `--ready`, remove `--draft`.
 - In the title, write each `'` as `'\''`. Otherwise, the shell quoting breaks.
-- Do not use `--body`. Do not escape characters in the description.
+- Do not use `--body` or `--description`. Do not escape characters in the description.
 
 With `--update`, use the PR number from step 4:
 
@@ -205,12 +253,18 @@ gh pr edit <number> --title '<title>' --body-file - <<'EOF'
 EOF
 ```
 
-Add `--base <base>` to this command only if step 1 gave an explicit base. An inferred base never
-moves an existing PR to a different base.
+```bash
+twg bitbucket pull-requests update --workspace <workspace> --repo <slug> --pull-request <number> --title '<title>' --description-file /dev/stdin -o json --output-summary none --select id,links.html.href <<'EOF'
+<description>
+EOF
+```
+
+Add the base to this command only if step 1 gave an explicit base: `--base <base>` for `gh`,
+`--dest <base>` for `twg`. An inferred base never moves an existing PR to a different base.
 
 If a command fails (authentication, a protected branch, a missing base, or any other cause), show
-the output exactly and stop. On success, `gh` prints the PR URL. Take the URL from that output,
-never from memory.
+the output exactly and stop. On success, `gh` prints the PR URL, and `twg` prints it as
+`links.html.href`. Take the URL from that output, never from memory.
 
 ## 8. Report
 

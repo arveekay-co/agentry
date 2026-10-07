@@ -1,15 +1,15 @@
 ---
 name: git
 description: >-
-  Commits staged changes with a Conventional Commits message, and opens GitHub pull requests into
-  the branch the current branch was cut from, with the title and description drafted from the
+  Commits staged changes with a Conventional Commits message, and opens pull requests on GitHub or Bitbucket
+  Cloud into the branch the current branch was cut from, with the title and description drafted from the
   commits and the diff. Use it for every commit and pull request you make, instead of running
-  `git commit` or `gh pr create` directly: when the user asks ("commit this", "write a commit
+  `git commit`, `gh pr create`, or `twg` directly: when the user asks ("commit this", "write a commit
   message", "put up a PR"), and when a task you are doing ends with committing the work or opening
   a PR. Pass `pr` as the first argument for a pull request. It commits exactly what is staged. If
   nothing is staged, stage the changed files that the request means first. Not for other git work: staging on its own, amending, rebasing, merging, resolving conflicts, or
   reviewing and commenting on pull requests.
-compatibility: Claude Code. Needs git, and the GitHub CLI (gh) for pull requests.
+compatibility: Claude Code. Needs git. Pull requests need the CLI of the repository's host - gh for GitHub, twg for Bitbucket Cloud.
 argument-hint: "commit [context] | pr [base] [--update|--new] [--ready] [context]"
 allowed-tools:
   - Bash(git rev-parse *)
@@ -26,6 +26,11 @@ allowed-tools:
   - Bash(gh pr list *)
   - Bash(gh pr create *)
   - Bash(gh pr edit *)
+  - Bash(twg bitbucket repo get *)
+  - Bash(twg bitbucket pull-requests query *)
+  - Bash(twg bitbucket pull-requests create *)
+  - Bash(twg bitbucket pull-requests update *)
+  - Bash(bash ${CLAUDE_SKILL_DIR}/scripts/detect-host.sh *)
   - Bash(bash ${CLAUDE_SKILL_DIR}/scripts/resolve-base.sh *)
   - Bash(bash ${CLAUDE_SKILL_DIR}/scripts/check-message.sh *)
   - Read(/${CLAUDE_SKILL_DIR}/**)
@@ -47,6 +52,8 @@ Paths are relative to this skill's directory. Load each file only when a step as
   `bash ${CLAUDE_SKILL_DIR}/scripts/check-message.sh [--title] <<'EOF'`, with the draft on stdin.
 - `scripts/resolve-base.sh`: ranks the branches that the PR could merge into. PR step 3 runs it as
   `bash ${CLAUDE_SKILL_DIR}/scripts/resolve-base.sh <remote> [<default>]`.
+- `scripts/detect-host.sh`: names the host of a remote, GitHub or Bitbucket Cloud. PR step 2 runs it
+  as `bash ${CLAUDE_SKILL_DIR}/scripts/detect-host.sh <remote>`.
 
 Run each script with this exact path and no quotes around it.
 
@@ -60,6 +67,8 @@ Each term has one meaning in this skill.
 | header line | The commit subject or the PR title. |
 | base | The branch that the PR merges into. |
 | range | The commits on this branch that the base does not have. |
+| identity | The repository of this run: the output of `git rev-parse --absolute-git-dir` at the start. |
+| host | Where the remote lives: `github` or `bitbucket`. PR step 2 finds it. |
 | explorer | The read-only subagent that reads a large change. |
 | findings | What the explorer sends back. |
 | check | A command whose failure its step handles. A failed check is not an error. |
@@ -117,8 +126,10 @@ that the user gives after the run.
 - Take the conventions only from this skill. Do not read them from a web page or another file.
 - Do not change history or move a ref: no `commit` (except in commit step 4), `rebase`, `reset`,
   `merge`, `cherry-pick`, `revert`, `stash`, `tag`, `branch -d`, or `checkout -B`, and no `--force`.
-- If a `git` or `gh` command fails, show its output exactly and stop. Do not repair it or try again.
+- If a `git`, `gh`, or `twg` command fails, show its output exactly and stop. Do not repair it or try again.
   A check is the exception: its step says what to do.
+- Stay in one repository. Run every command from the directory where the run started: no `cd` and
+  no `git -C`. Check the identity where a step says so (see Repository identity).
 - If a command is denied, show the denial exactly and stop. If it was the commit or PR write, also
   show the draft, so the user can reuse it.
 - Describe only what is in the commit or PR. Unstaged, uncommitted, and untracked files are not in
@@ -140,7 +151,30 @@ When the user types the command, the frontmatter pre-approves the commands in th
 turn. It does not block other commands. Only these rules limit the run. Run each command as its own
 call, exactly as written. A combined or reworded command loses its pre-approval.
 
+In a commit message, a PR title, and a PR description, start no word with `=`. The shell check reads
+a word such as `=x` as a command and denies the write. Keep text in front of the sign with no space
+between, as in `key=x`, or write the sign as a word: "an equals sign, then x".
+
+## Repository identity
+
+Both modes start with this command:
+
+```bash
+git rev-parse --absolute-git-dir
+```
+
+If it fails, the working directory is not inside a git repository. Say so and stop. Otherwise, the
+output is the identity. It names the repository that this directory belongs to. In a repository
+inside another repository, that is the inner one. Where this skill's files are installed plays no
+part.
+
+A step that says **check the identity** runs the same command again, immediately before a write. If
+the output is not the identity, the working directory has moved to another repository. Report both
+paths and stop. Do not move back and continue.
+
 ## Commit mode
+
+Start with the identity (see Repository identity).
 
 ### 1. Check the index
 
@@ -195,7 +229,7 @@ problem, fix the draft and check again. To shorten a header, name the change, no
 
 ### 4. Commit
 
-Run exactly this form, with the message between the markers:
+Check the identity. Then run exactly this form, with the message between the markers:
 
 ```bash
 git commit --cleanup=whitespace -F - <<'EOF'
@@ -230,7 +264,8 @@ Read `references/pr.md`, and follow it.
 
 The explorer reads a large change, so the diff stays out of this session. It only reads. You draft
 and write. To send it, read `assets/explorer-brief.md` and follow it. Wait for the findings before you
-draft. If the findings show that a diff command failed or was denied, stop.
+draft. If the findings show that a diff command failed or was denied, stop. If they show that the
+explorer was not in this repository, run its commands yourself.
 
 ## Writing rules
 
