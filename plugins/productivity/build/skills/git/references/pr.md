@@ -49,7 +49,8 @@ repo <owner>/<name>
 ```
 
 If it fails, show its output exactly and stop. It fails when the remote is on neither GitHub nor
-Bitbucket Cloud, and when the CLI of the host is not installed.
+Bitbucket Cloud, when the CLI of the host is not installed, and when the remote fetches from one
+host and pushes to another, or from one Bitbucket repository and pushes to another.
 
 The steps below give one command for each host. Run only the command of this host: `gh` for
 `github`, `twg` for `bitbucket`. For `bitbucket`, `<workspace>` is the `<owner>` part of `repo`, and
@@ -78,7 +79,7 @@ git symbolic-ref --quiet --short refs/remotes/<remote>/HEAD
 ```
 
 This is a check. The output is `<remote>/<default>`. Remove the `<remote>/` prefix. If the output is
-empty, run this check for the host:
+empty, run the check of this host:
 
 ```bash
 gh repo view --json defaultBranchRef -q .defaultBranchRef.name
@@ -88,7 +89,8 @@ gh repo view --json defaultBranchRef -q .defaultBranchRef.name
 twg bitbucket repo get --workspace <workspace> --repo <slug> -o json --output-summary none --select mainbranch.name
 ```
 
-`gh` prints the name. `twg` prints it as `mainbranch.name`. If neither command gives a name, leave out `<default>` below. Only the tie-break is lost. Say so in
+`gh` prints the name. `twg` prints it as `mainbranch.name`. If the command of this host gives no
+name either, leave out `<default>` below. Only the tie-break is lost. Say so in
 the report.
 
 Rank the candidates: run the `resolve-base.sh` command from the Files section of `SKILL.md`, with
@@ -132,11 +134,12 @@ gh pr list --head <branch> --state open --json number,url,title,baseRefName,isDr
 twg bitbucket pull-requests query --workspace <workspace> --repo <slug> --source <branch> --state OPEN -o json --output-summary none --select id,title,draft,destination.branch.name,links.html.href
 ```
 
-If the output is `[]`, no PR is open for this branch. With `--update`, report that and stop.
-Otherwise, go to step 5.
+If the command fails, show its output exactly and stop. If the output is `[]`, no PR is open for
+this branch. With `--update`, report that and stop. Otherwise, go to step 5.
 
-Otherwise, a PR is already open. If step 1 gave neither `--update` nor `--new`, stop here, before
-you read any commit. Report it in this shape:
+Any other output lists the open PRs of this branch. If step 1 gave neither `--update` nor `--new`,
+stop here, before you read any commit. Report it in this shape, with the first three lines once for
+each open PR:
 
 ```
 PR #<number> is already open for `<branch>`:
@@ -151,11 +154,14 @@ PR #<number> is already open for `<branch>`:
 If the base from step 3 is not the base of the open PR, name it in the report. That difference is
 the reason why `--new` can be the right choice.
 
-- With `--update`, keep the PR number for step 7. If step 1 gave no explicit base, use the base of
-  the open PR as the base from here on, because the PR compares against it.
-- With `--new`, compare the base from step 3 with the base of the open PR. If they are equal, there
-  is no second PR to open: GitHub refuses it, and Bitbucket rewrites the open PR. Report that and
-  stop, before the range is read.
+- With `--update`, select the PR to rewrite. One open PR is the selected one. Of several, it is the
+  one whose base is the explicit base from step 1. If no explicit base selects one, list them, ask
+  for the base, and stop. Keep the number of the selected PR for step 7. If step 1 gave no explicit
+  base, use the base of the selected PR as the base from here on, because the PR compares against
+  it.
+- With `--new`, compare the base from step 3 with the base of every open PR in the list. If one is
+  equal, there is no second PR to open: GitHub refuses it, and Bitbucket rewrites the open PR.
+  Report that and stop, before the range is read.
 
 ## 5. Read the range
 
@@ -220,7 +226,8 @@ git push --set-upstream <remote> HEAD
 If the push is rejected, the remote branch has moved. Show the output exactly and stop. The user
 decides how to resolve the divergence. Do not use `--force`. It can delete work on the remote.
 
-Check the identity again. Then, for a new PR, run the command of the host:
+Check the identity again. This check comes before the one PR write of the run, a new PR or an
+update. For a new PR, run the command of the host:
 
 ```bash
 gh pr create --base <base> --draft --title '<title>' --body-file - <<'EOF'

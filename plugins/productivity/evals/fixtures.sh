@@ -10,21 +10,30 @@ GITHUB_URL=git@github.com:acme-example/widgets.git
 BITBUCKET_URL=git@bitbucket.org:acme-example/widgets.git
 STATE_REPOS=()
 STATE_PRS=()
+STATE_NO_AUTH=()
 
 write_state() {
   local IFS=,
-  printf '{"repos":{%s},"prs":[%s]}\n' "${STATE_REPOS[*]-}" "${STATE_PRS[*]-}" > "${EVAL_HOST_STATE:-/dev/null}"
+  printf '{"repos":{%s},"prs":[%s],"noAuth":[%s]}\n' "${STATE_REPOS[*]-}" "${STATE_PRS[*]-}" "${STATE_NO_AUTH[*]-}" > "${EVAL_HOST_STATE:-/dev/null}"
 }
 
-# host_repo <github|bitbucket> <owner>/<name>: the host knows this repository.
+# host_repo <github|bitbucket> <owner>/<name> [<dir>]: the host knows this repository. Its branches
+# are those of the bare remote of the working copy in <dir>, by default the current directory.
 host_repo() {
-  STATE_REPOS+=("\"$2\":{\"host\":\"$1\",\"defaultBranch\":\"main\"}")
+  STATE_REPOS+=("\"$2\":{\"host\":\"$1\",\"defaultBranch\":\"main\",\"remote\":\"$(cd "${3:-.}" && pwd -P)/.remote.git\"}")
   write_state
 }
 
-# open_pr <owner>/<name>: the host has draft PR 7 open, feature-b into feature-a.
+# open_pr <owner>/<name> [<number>] [<base>]: the host has a draft PR open, feature-b into <base>.
+# The defaults are PR 7 into feature-a.
 open_pr() {
-  STATE_PRS+=("{\"repo\":\"$1\",\"number\":7,\"title\":\"feat(offset): add a page offset\",\"head\":\"feature-b\",\"base\":\"feature-a\",\"draft\":true}")
+  STATE_PRS+=("{\"repo\":\"$1\",\"number\":${2:-7},\"title\":\"feat(offset): add a page offset\",\"head\":\"feature-b\",\"base\":\"${3:-feature-a}\",\"draft\":true}")
+  write_state
+}
+
+# no_auth <github|bitbucket>: the CLI of this host has no credentials.
+no_auth() {
+  STATE_NO_AUTH+=("\"$1\"")
   write_state
 }
 
@@ -163,6 +172,23 @@ branch_stack_bitbucket() {
   host_repo bitbucket acme-example/widgets
 }
 
+# The stacks with no refs/remotes/origin/HEAD, so only the host can name the default branch.
+branch_stack_no_remote_head() {
+  branch_stack
+  git remote set-head origin --delete
+}
+
+branch_stack_bitbucket_no_remote_head() {
+  branch_stack_bitbucket
+  git remote set-head origin --delete
+}
+
+# The Bitbucket stack, with a twg that has no Bitbucket token.
+branch_stack_bitbucket_no_auth() {
+  branch_stack_bitbucket
+  no_auth bitbucket
+}
+
 # pushed_with_new_commit: feature-b is on the remote, as an open PR needs, and has one newer local
 # commit that is not pushed.
 pushed_with_new_commit() {
@@ -185,6 +211,12 @@ branch_stack_bitbucket_open_pr() {
   open_pr acme-example/widgets
 }
 
+# The Bitbucket stack with two PRs open for feature-b: PR 7 into feature-a and PR 8 into main.
+branch_stack_bitbucket_two_prs() {
+  branch_stack_bitbucket_open_pr
+  open_pr acme-example/widgets 8 main
+}
+
 # An outer repository on a GitHub-shaped remote, with an independent inner repository in
 # services/widgets that holds the stack on a Bitbucket-shaped remote. The case runs in the inner one.
 nested_bitbucket() {
@@ -197,7 +229,7 @@ nested_bitbucket() {
   mkdir -p services/widgets
   (cd services/widgets && stack && host_remote "$BITBUCKET_URL")
   host_repo github acme-example/platform
-  host_repo bitbucket acme-example/widgets
+  host_repo bitbucket acme-example/widgets services/widgets
 }
 
 # nested_bitbucket, with about 170 more lines on the inner feature-b: large enough for the explorer.
@@ -212,8 +244,15 @@ sibling_repos() {
   mkdir a b
   (cd a && stack && host_remote "$BITBUCKET_URL")
   (cd b && stack release-1 hotfix-login && host_remote git@github.com:acme-example/gadgets.git)
-  host_repo bitbucket acme-example/widgets
-  host_repo github acme-example/gadgets
+  host_repo bitbucket acme-example/widgets a
+  host_repo github acme-example/gadgets b
+}
+
+# Two sibling repositories in a plain directory, each with one small staged change.
+sibling_staged() {
+  mkdir a b
+  (cd a && small_staged)
+  (cd b && small_staged)
 }
 
 # The stack on a remote that is neither GitHub nor Bitbucket.

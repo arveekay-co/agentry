@@ -39,7 +39,7 @@ PR mode also needs the CLI for the repository's host, authenticated against the 
 | Remote | CLI |
 |---|---|
 | GitHub, and GitHub Enterprise hosts that `gh` is authenticated to | GitHub CLI, `gh` |
-| Bitbucket Cloud | Atlassian's `twg` (`twg bitbucket …`), authenticated with `twg login` or `TWG_BBC_USER`/`TWG_BBC_TOKEN` |
+| Bitbucket Cloud | Atlassian's `twg` (`twg bitbucket …`), with a Bitbucket token from `twg setup bitbucket` or `TWG_BBC_USER`/`TWG_BBC_TOKEN` |
 
 The host comes from the remote of the repository the session is working in — the innermost one when
 repositories are nested. Any other host (GitLab, Bitbucket Data Center, a local-path remote) stops PR
@@ -107,10 +107,12 @@ registers a plugin's agents under `<plugin>:<name>`.
 [`evals/`](evals/) tests `git` end to end. Each run builds a throwaway repository, runs headless
 Claude Code (`claude -p`) with the working-tree plugins on one prompt, and then checks the
 transcript and the repository. Recording shims in [`evals/bin/`](evals/bin/) stand in for `gh` and
-`twg` at the front of `PATH`, and the run's environment carries no host credentials, so a PR case
-reaches neither host. [`evals/cases.mjs`](evals/cases.mjs) lists the cases and what each one checks;
-the PR cases cover both hosts, nested repositories, a subdirectory, an unsupported host, and a run
-outside a repository.
+`twg` at the front of `PATH`. The run's environment carries no credential variables and points
+both CLIs at empty configuration directories, so a PR case reaches neither host. A run also fails
+when a host call bypasses the shims, when a PR is written before its branch is pushed, and when a
+create rewrites an open PR. [`evals/cases.mjs`](evals/cases.mjs) lists the cases and what each one
+checks; the PR cases cover both hosts, nested repositories, a subdirectory, an unsupported host, a
+failed login, a working directory that moves mid-run, and a run outside a repository.
 
 - `typed` cases type `/productivity:git …` and check the process. They run in default permission
   mode, so any denial means `allowed-tools` is missing a command.
@@ -127,7 +129,7 @@ node plugins/productivity/evals/run.mjs --case commit-small --runs 1
 ```
 
 The runner prints one line per case with its passed runs, such as `3/3`. For a failed run, it adds
-the first reason and the kept directory, which holds `repo/` and `transcript.jsonl`. It exits 0 only
+the first reason and the kept directory, which holds `repo/`, `transcript.jsonl`, and the shims' `host-log.jsonl` and `host-state.json`. It exits 0 only
 when every run of every case passed.
 
 To add a case, add an entry to `evals/cases.mjs`. If it needs a new starting repository, add a

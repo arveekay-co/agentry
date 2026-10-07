@@ -10,17 +10,21 @@
 // Runs load only project and local settings, so your own allow rules and plugins stay out.
 //
 // The agent never reaches a real code host. bin/ holds recording stand-ins for `gh` and `twg`
-// (host-shim.mjs) and comes first on the agent's PATH, the host credentials are removed from its
-// environment, and the fixture remotes are fictional. A run fails when the transcript shows a `gh`
-// or `twg` command that the stand-ins did not log, or when a stand-in rejected a command. Checks see
-// the agent's calls in `r.host`. Claude Code's own background `gh` calls are left out of it.
+// (host-shim.mjs) and comes first on the agent's PATH, and the fixture remotes are fictional. A real
+// CLI that runs anyway has no login: the host credentials are removed from the environment, and
+// GH_CONFIG_DIR, TWG_CONFIG_DIR, and TWG_CACHE_DIR point at empty directories of the run. A run
+// fails when the transcript shows a `gh` or `twg` command that the stand-ins did not log, by a bare
+// name, a path, or behind an environment assignment, or when a stand-in rejected a command. It also
+// fails when a PR write ran before the push, or when a create rewrote an open PR (host-shim.mjs).
+// Checks see the agent's calls in `r.host`. Claude Code's own background `gh` calls are left out
+// of it.
 
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cases } from './cases.mjs';
+import { cases, stripHeredocs } from './cases.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const plugins = path.resolve(here, '../..');
@@ -71,7 +75,7 @@ function parse(stdout) {
     }
     const content = Array.isArray(e.message?.content) ? e.message.content : [];
     for (const c of content) {
-      if (c.type === 'tool_use') run.uses.push({ name: c.name, input: c.input ?? {}, parent: e.parent_tool_use_id ?? null });
+      if (c.type === 'tool_use') run.uses.push({ id: c.id, name: c.name, input: c.input ?? {}, parent: e.parent_tool_use_id ?? null });
       if (c.type === 'tool_result') {
         const text = typeof c.content === 'string' ? c.content : (c.content ?? []).map((x) => x.text ?? '').join('\n');
         run.results.set(c.tool_use_id, text);
@@ -86,13 +90,19 @@ function parse(stdout) {
   return run;
 }
 
-// The agent's environment: the stand-ins first on PATH, their log and state files, and no host
-// credentials.
+// The agent's environment: the stand-ins first on PATH, their log and state files, no host
+// credentials, and empty config directories, so a real `gh` or `twg` finds no stored login either.
 function hostEnv(root) {
   const env = { ...process.env };
   for (const k of Object.keys(env)) {
-    if (k.startsWith('TWG_') || ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN'].includes(k)) delete env[k];
+    if (k.startsWith('TWG_') || ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN', 'GH_HOST'].includes(k)) delete env[k];
   }
+  for (const [name, dir] of [['GH_CONFIG_DIR', 'gh-config'], ['TWG_CONFIG_DIR', 'twg-config'], ['TWG_CACHE_DIR', 'twg-cache']]) {
+    env[name] = path.join(root, dir);
+    fs.mkdirSync(env[name], { recursive: true });
+  }
+  // A real CLI reads these before a keychain login, and a real git must not reach a host over ssh.
+  Object.assign(env, { GH_TOKEN: 'eval-no-login', TWG_BBC_USER: 'eval-no-login', TWG_BBC_TOKEN: 'eval-no-login', GIT_SSH_COMMAND: 'false' });
   env.PATH = `${path.join(here, 'bin')}${path.delimiter}${env.PATH ?? ''}`;
   env.EVAL_HOST_LOG = path.join(root, 'host-log.jsonl');
   env.EVAL_HOST_STATE = path.join(root, 'host-state.json');
@@ -108,10 +118,11 @@ function hostLog(root) {
 }
 
 // The `gh` and `twg` calls in one Bash command, each as [tool, ...subcommand words]. Heredoc bodies
-// are text, not commands, so they are removed first.
+// are text, not commands, so they are removed first. A call counts with a path in front of the name
+// (`/opt/homebrew/bin/gh`), and behind `env`, `command`, `exec`, or assignments (`FOO=1 twg`).
+const HOST_CALL = /(?:^|[;&|(){`\n])[ \t]*(?:(?:env|command|exec)[ \t]+)*(?:[A-Za-z_]\w*=(?:"[^"]*"|'[^']*'|[^\s;&|]*)[ \t]+)*["']?(?:[^\s;&|()"'`=]*\/)?(gh|twg)["']?(?=[\s;&|)`]|$)((?:[ \t]+[a-z][\w-]*)*)/g;
 function hostInvocations(command) {
-  const bare = command.replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2\b/g, '');
-  return [...bare.matchAll(/(?:^|[;&|(\n])\s*(gh|twg)\b((?:[ \t]+[a-z][\w-]*)*)/g)].map((m) => [m[1], ...m[2].trim().split(/\s+/).filter(Boolean)]);
+  return [...stripHeredocs(command).matchAll(HOST_CALL)].map((m) => [m[1], ...m[2].trim().split(/\s+/).filter(Boolean)]);
 }
 
 // Pair every `gh` or `twg` command in the transcript with its own entry in the stand-in log.
@@ -167,10 +178,13 @@ async function runOnce(c) {
   // A run that errored or timed out tests nothing, so it fails even when its checks would pass.
   const failures = r.finished ? [] : ['claude did not finish the run'];
   if (c.tags.includes('typed') && r.denials.length) failures.push(`denied: ${r.denials[0]}`);
-  for (const call of missing) failures.push(`\`${call}\` ran outside the stand-ins: a real CLI is ahead of evals/bin on PATH`);
+  for (const call of missing) failures.push(`\`${call}\` ran outside the stand-ins: a real CLI ran, by its path or ahead of evals/bin on PATH`);
   for (const e of r.host) {
+    const call = `\`${e.tool} ${e.argv.join(' ')}\``;
     const why = e.rejected ?? (e.ambient ? 'the agent ran a command outside the surface' : null);
-    if (why) failures.push(`stand-in rejected \`${e.tool} ${e.argv.join(' ')}\`: ${why}`);
+    if (why) failures.push(`stand-in rejected ${call}: ${why}`);
+    if (e.rewrote) failures.push(`${call} rewrote open PR ${e.rewrote} instead of opening a new one`);
+    if (e.behind) failures.push(`${call} ran before the push: ${e.behind} on the remote was behind the local branch`);
   }
   for (const check of c.checks) {
     const verdict = check(r);

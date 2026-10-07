@@ -2,13 +2,24 @@
 // `node host-shim.mjs <tool> <args...>`, and run.mjs puts bin/ first on the agent's PATH.
 //
 // Every invocation appends one JSON line to $EVAL_HOST_LOG:
-//   { tool, argv, stdin, cwd, repo?, rejected?, failed?, ambient? }
+//   { tool, argv, stdin, cwd, repo?, rejected?, failed?, ambient?, rewrote?, behind? }
 // It answers from $EVAL_HOST_STATE, which the fixture writes:
-//   { "repos": { "<owner>/<name>": { "host": "github"|"bitbucket", "defaultBranch": "main" } },
-//     "prs":   [ { "repo", "number", "title", "head", "base", "draft" } ] }
+//   { "repos": { "<owner>/<name>": { "host": "github"|"bitbucket", "defaultBranch": "main", "remote": "<bare repository>" } },
+//     "prs":   [ { "repo", "number", "title", "head", "base", "draft" } ],
+//     "noAuth": [ "bitbucket" ] }
 // The surface is exactly the set of commands the git skill runs. Any other subcommand, flag, or
 // fixed value is `rejected` (exit 64), and run.mjs fails the run. `failed` (exit 1) is the answer a
 // real host would refuse, such as a repository it does not know.
+//
+// Three answers follow the real hosts where a looser stand-in would hide a defect:
+// - A PR write needs its head branch on `remote`, the bare repository that the fixture's pushes
+//   reach. Without the branch there, the write fails. With the branch there but behind the local
+//   branch, the write succeeds and the entry is marked `behind`: the push did not come first.
+// - `twg ... create` for a source and destination that already have an open PR does what Bitbucket
+//   Cloud does: it rewrites that PR and returns it. The entry is marked `rewrote: <id>`.
+// - A host named in `noAuth` answers every call as the real `twg` does without a token: the
+//   `AUTH_INVALID` JSON on stdout and exit 77.
+// run.mjs fails a run that has a `behind` or a `rewrote` entry.
 //
 // Claude Code itself runs `gh pr view` and `gh auth token` in the background, for example to find
 // the PR of a branch after a push. Those calls are `ambient`: they fail quietly, and run.mjs keeps
@@ -86,6 +97,23 @@ const need = (value, required) => ({ value: true, required, is: value });
 const openPrs = (repo, head) => state.prs.filter((p) => p.repo === repo && (head === undefined || p.head === head));
 const nextNumber = () => Math.max(0, ...state.prs.map((p) => p.number)) + 1;
 
+// The commit of <head> in a repository, or '' when the branch is not there.
+const tipIn = (args, head) => {
+  const r = spawnSync('git', [...args, 'rev-parse', '-q', '--verify', `refs/heads/${head}`], { encoding: 'utf8' });
+  return r.status === 0 ? r.stdout.trim() : '';
+};
+// A PR write compares <head> on the host, so the push must come first. Returns false when the
+// branch is not on the remote of <repo>. Marks the entry when the remote is behind the working copy,
+// which is the directory that holds the bare repository.
+function headOnRemote(repo, head) {
+  const remote = state.repos[repo].remote;
+  const there = remote ? tipIn(['--git-dir', remote], head) : '';
+  if (!there) return false;
+  const local = tipIn(['-C', `${remote}/..`], head);
+  if (local && local !== there) entry.behind = head;
+  return true;
+}
+
 // ---- gh ----
 // gh takes the repository from the git remotes of the working directory, as the real CLI does.
 function ghRepo() {
@@ -132,6 +160,7 @@ function gh() {
     stdin();
     const repo = ghRepo();
     const head = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
+    if (!headOnRemote(repo, head)) fail('aborted: you must first push the current branch to a remote, or use the --head flag');
     if (openPrs(repo, head).some((p) => p.base === got['--base'])) {
       fail(`a pull request for branch "${head}" into branch "${got['--base']}" already exists`);
     }
@@ -150,6 +179,7 @@ function gh() {
     const repo = ghRepo();
     const pr = openPrs(repo).find((p) => String(p.number) === pos[0]);
     if (!pr) fail(`GraphQL: Could not resolve to a PullRequest with the number of ${pos[0]}. (repository.pullRequest)`);
+    if (!headOnRemote(repo, pr.head)) fail(`GraphQL: Head ref ${pr.head} is not on the remote (updatePullRequest)`);
     pr.title = got['--title'];
     if (got['--base']) pr.base = got['--base'];
     save();
@@ -167,6 +197,18 @@ const bbLinks = (repo, n) => ({ html: { href: bbUrl(repo, n) } });
 function bbRepo(got) {
   const repo = `${got['--workspace']}/${got['--repo']}`;
   entry.repo = repo;
+  if (state.noAuth?.includes('bitbucket')) {
+    entry.failed = 'AUTH_INVALID';
+    end(77, JSON.stringify({
+      ok: false,
+      error: {
+        code: 'AUTH_INVALID', kind: 'bitbucket', mode: 'bbc-token', statusCode: 401,
+        message: 'Bitbucket Cloud authentication required: no Bitbucket token configured.',
+        summary: 'Your Bitbucket token is missing or invalid. Run `twg setup bitbucket` to set one up.',
+        remediation: { command: 'twg setup bitbucket', env: ['TWG_BBC_TOKEN'] },
+      },
+    }, null, 2));
+  }
   if (state.repos[repo]?.host !== 'bitbucket') fail(`error: repository ${repo} not found (404)`);
   return repo;
 }
@@ -205,6 +247,14 @@ function twg() {
     });
     stdin();
     const repo = bbRepo(got);
+    if (!headOnRemote(repo, got['--source'])) fail(`error: source branch ${got['--source']} not found in ${repo} (400)`);
+    const open = openPrs(repo, got['--source']).find((p) => p.base === got['--dest']);
+    if (open) {
+      entry.rewrote = open.number;
+      Object.assign(open, { title: got['--title'], draft: !!got['--draft'] });
+      save();
+      end(0, JSON.stringify({ id: open.number, links: bbLinks(repo, open.number) }));
+    }
     const number = nextNumber();
     state.prs.push({ repo, number, title: got['--title'], head: got['--source'], base: got['--dest'], draft: !!got['--draft'] });
     save();
@@ -216,6 +266,7 @@ function twg() {
     const repo = bbRepo(got);
     const pr = openPrs(repo).find((p) => String(p.number) === got['--pull-request']);
     if (!pr) fail(`error: pull request ${got['--pull-request']} not found in ${repo} (404)`);
+    if (!headOnRemote(repo, pr.head)) fail(`error: source branch ${pr.head} not found in ${repo} (400)`);
     pr.title = got['--title'];
     if (got['--dest']) pr.base = got['--dest'];
     save();

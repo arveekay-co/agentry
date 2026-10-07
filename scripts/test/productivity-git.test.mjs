@@ -1,6 +1,8 @@
 // Tests for the productivity plugin's git skill: scripts/detect-host.sh.
 // Every run gets a PATH holding only the tools the script needs plus stub gh / twg / ssh,
 // and an empty git configuration, so nothing installed on the machine changes a result.
+// The exception is the contract tests at the end: they read the --help of the real gh and twg,
+// and skip when the CLI is not installed.
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -84,6 +86,16 @@ function detect(cwd, { args = ['origin'], bin = makeBin(), env = {}, script = SC
 
 const detectUrl = (url, opts) => detect(makeRepo({ origin: url }), opts);
 
+// A repository whose origin is written straight into the configuration, for values `git remote add` would not take.
+function rawRepo(fetch, ...push) {
+  const dir = makeRepo();
+  if (fetch !== null) git(dir, 'config', 'remote.origin.url', fetch);
+  for (const url of push) git(dir, 'config', '--add', 'remote.origin.pushurl', url);
+  return dir;
+}
+
+const detectRaw = (urls, opts) => detect(rawRepo(...[].concat(urls)), opts);
+
 function assertHost(r, host, repo) {
   assert.equal(r.code, 0, r.stderr);
   assert.equal(r.stdout, `host ${host}\nrepo ${repo}\n`);
@@ -95,8 +107,9 @@ function assertError(r, code, pattern) {
   assert.equal(r.stdout, '');
   const lines = r.stderr.trimEnd().split('\n');
   assert.match(lines[0], /^error: /);
-  if (code !== 2 || !/Usage:/.test(r.stderr)) assert.equal(lines.length, 1, r.stderr);
+  assert.equal(lines.length, 1, r.stderr);
   if (pattern) assert.match(lines[0], pattern);
+  assert.doesNotMatch(r.stderr.trimEnd(), /[^\n\x20-\x7e]/, 'stderr is printable ASCII');
 }
 
 // Both CLIs on PATH; gh is logged in to no extra host.
@@ -235,8 +248,7 @@ test('usage: not a git repository, unknown remote and no argument exit 2; --help
   assertError(detect(makeRepo({ origin: 'git@github.com:acme/widget.git' }), { args: ['upstream'] }), 2, /upstream/);
 
   const none = detect(makeRepo(), { args: [] });
-  assertError(none, 2, /<remote> is required/);
-  assert.match(none.stderr, /Usage: detect-host\.sh <remote>/);
+  assertError(none, 2, /<remote> is required; see --help/);
 
   for (const flag of ['--help', '-h']) {
     const help = detect(plain, { args: [flag] });
@@ -323,20 +335,68 @@ test('the CLI of the detected host must be on PATH, and only that one', () => {
   assertHost(detectUrl(gh, { bin: makeBin({ gh: OK, twg: null }) }), 'github', 'acme/widget');
 });
 
-test('push URL: ignored when it has no known host, exit 5 when it names another repository', () => {
+test('push URL: ignored when it has no known host, exit 5 when it is on another known host', () => {
   const bin = makeBin(BOTH);
   const local = makeRepo();
   const gh = 'https://github.com/acme/widget.git';
+  const bb = 'git@bitbucket.org:acme/widget.git';
   assertHost(detect(makeRepo({ origin: [gh, local] }), { bin }), 'github', 'acme/widget');
   assertHost(detect(makeRepo({ origin: [gh, 'https://gitlab.com/acme/widget.git'] }), { bin }), 'github', 'acme/widget');
+  assertHost(detect(makeRepo({ origin: [bb, local] }), { bin }), 'bitbucket', 'acme/widget');
+  assertHost(detect(makeRepo({ origin: [bb, 'https://gitlab.com/other/thing.git'] }), { bin }), 'bitbucket', 'acme/widget');
 
-  const cross = detect(makeRepo({ origin: [gh, 'git@bitbucket.org:acme/widget.git'] }), { bin });
-  assertError(cross, 5, /different repositories/);
+  const cross = detect(makeRepo({ origin: [gh, bb] }), { bin });
+  assertError(cross, 5, /different hosts/);
   assert.ok(cross.stderr.includes(gh) && cross.stderr.includes('bitbucket.org:acme/widget.git'), cross.stderr);
+  assertError(detect(makeRepo({ origin: [bb, gh] }), { bin }), 5, /different hosts/);
+  // The path of the push URL does not have to parse for its host to count.
+  assertError(detect(makeRepo({ origin: [gh, 'https://bitbucket.org/acme'] }), { bin }), 5, /different hosts/);
+  assertError(detect(makeRepo({ origin: [bb, 'https://github.com/a/b/c'] }), { bin }), 5, /different hosts/);
+  // Any one of several push URLs is enough.
+  assertError(detectRaw([gh, gh, bb], { bin }), 5, /different hosts/);
+});
 
-  assertError(detect(makeRepo({ origin: [gh, 'git@github.com:acme/fork.git'] }), { bin }), 5);
-  assertError(detect(makeRepo({ origin: [gh, 'git@github.com:other/widget.git'] }), { bin }), 5);
-  assertError(detect(makeRepo({ origin: ['git@bitbucket.org:acme/widget.git', gh] }), { bin }), 5);
+test('push URL: github.com and a GitHub Enterprise host are different hosts', () => {
+  const bin = makeBin({ gh: '[ "$*" = "auth status --hostname ghe.example" ] && exit 0\nexit 1' });
+  const gh = 'https://github.com/acme/widget.git';
+  const ghe = 'https://ghe.example/acme/widget.git';
+  assertError(detect(makeRepo({ origin: [gh, ghe] }), { bin }), 5, /different hosts/);
+  assertError(detect(makeRepo({ origin: [ghe, gh] }), { bin }), 5, /different hosts/);
+  assertHost(detect(makeRepo({ origin: [ghe, 'git@ghe.example:fork/widget.git'] }), { bin }), 'github', 'acme/widget');
+});
+
+test('push URL on github: a fork or an unparseable path on the same host passes with the fetch repo', () => {
+  const bin = makeBin(BOTH);
+  const gh = 'https://github.com/acme/widget.git';
+  for (const push of [
+    'git@github.com:acme/fork.git',
+    'git@github.com:alice/widget.git',
+    'ssh://git@ssh.github.com:443/alice/fork.git',
+    'https://github.com/alice',
+    'https://github.com/a/b/c',
+    'git@github.com:alice/$(touch PWNED)',
+  ]) {
+    assertHost(detect(makeRepo({ origin: [gh, push] }), { bin }), 'github', 'acme/widget');
+  }
+});
+
+test('push URL on bitbucket: another or an unparseable repository exits 5', () => {
+  const bin = makeBin(BOTH);
+  const bb = 'https://bitbucket.org/acme/widget.git';
+  for (const push of [
+    'git@bitbucket.org:acme/fork.git',
+    'git@bitbucket.org:other/widget.git',
+    'ssh://git@altssh.bitbucket.org:443/other/widget.git',
+    'https://bitbucket.org/acme',
+    'https://bitbucket.org/acme/widget/extra',
+    'git@bitbucket.org:acme/wid get',
+  ]) {
+    const r = detect(makeRepo({ origin: [bb, push] }), { bin });
+    assertError(r, 5, /different Bitbucket repositories/);
+    assert.ok(r.stderr.includes(bb), r.stderr);
+  }
+  assertHost(detect(makeRepo({ origin: [bb, 'git@bitbucket.org:ACME/Widget.git'] }), { bin }), 'bitbucket', 'acme/widget');
+  assertError(detectRaw([bb, bb, 'git@bitbucket.org:acme/fork.git'], { bin }), 5, /different Bitbucket repositories/);
 });
 
 test('push URL: the same repository in another URL form passes', () => {
@@ -344,6 +404,207 @@ test('push URL: the same repository in another URL form passes', () => {
   assertHost(detect(makeRepo({ origin: ['https://github.com/acme/widget.git', 'git@github.com:acme/widget.git'] }), { bin }), 'github', 'acme/widget');
   assertHost(detect(makeRepo({ origin: ['https://github.com/acme/widget', 'ssh://git@ssh.github.com:443/acme/widget.git/'] }), { bin }), 'github', 'acme/widget');
   assertHost(detect(makeRepo({ origin: ['https://alice@bitbucket.org/acme/widget.git', 'ssh://git@altssh.bitbucket.org:443/acme/widget.git'] }), { bin }), 'bitbucket', 'acme/widget');
+});
+
+test('control characters in a fetch or push URL exit 3 on one line', () => {
+  const bin = makeBin(BOTH);
+  const gh = 'https://github.com/acme/widget.git';
+  for (const urls of [
+    ['https://github.com/a/\nhost bitbucket'],
+    ['https://github.com/acme/widget.git\n'],
+    ['https://github.com/acme/wid\tget.git'],
+    ['https://github.com/acme/widget\r'],
+    ['https://us\x1b[31mer@github.com/acme/widget.git'],
+    ['git@github.com:acme/widget\x7f.git'],
+    [gh, 'https://github.com/a/\nhost bitbucket'],
+    [gh, 'https://github.com/acme/widget.git\n'],
+    [gh, 'git@bitbucket.org:acme/widget.git\nhttps://github.com/acme/widget.git'],
+    [gh, gh, 'https://github.com/acme/wid\tget.git'],
+    [gh, '/tmp/a\x1b[2Jb'],
+  ]) {
+    assertError(detectRaw(urls, { bin }), 3);
+  }
+  assertHost(detectRaw([gh, gh, 'git@github.com:acme/widget.git'], { bin }), 'github', 'acme/widget');
+  assertError(detect(makeRepo({ origin: gh }), { bin, args: ['ori\x1b[31mgin\nhost github'] }), 2, /no remote named 'ori\?\[31mgin\?host github'/);
+});
+
+test('the locale of the caller does not change how a host is read', () => {
+  const dir = makeRepo();
+  const config = (host) => Buffer.concat([Buffer.from('[remote "origin"]\n\turl = https://'), host, Buffer.from('/a/b\n')]);
+  fs.appendFileSync(path.join(dir, '.git/config'), config(Buffer.from('github.com\xff.evil.example', 'latin1')));
+  const bin = makeBin(BOTH);
+  // bash warns on stderr about a locale the machine does not have, so only installed ones are tried.
+  const installed = (spawnSync('locale', ['-a'], { encoding: 'utf8' }).stdout || '').split('\n').map((l) => l.toLowerCase().replace('utf-8', 'utf8'));
+  const locales = ['en_US.UTF-8', 'C.UTF-8', 'tr_TR.UTF-8'].filter((l) => installed.includes(l.toLowerCase().replace('utf-8', 'utf8')));
+  for (const locale of ['C', ...locales]) {
+    const env = { LC_ALL: locale, LANG: locale };
+    assertError(detect(dir, { bin, env }), 3, /not on GitHub or Bitbucket Cloud/);
+    assertHost(detectUrl('https://GITHUB.com/acme/widget.git', { bin, env }), 'github', 'acme/widget');
+  }
+});
+
+test('the host ends at the first of / ? #, before the userinfo is stripped', () => {
+  const bin = makeBin(BOTH);
+  for (const url of [
+    'https://evil.example#@github.com/a/b',
+    'https://evil.example?@github.com/a/b',
+    'https://evil.example/@github.com/a/b',
+    'ssh://evil.example#git@bitbucket.org/a/b',
+  ]) {
+    const r = detectUrl(url, { bin });
+    assertError(r, 3, /gh auth login --hostname evil\.example/);
+  }
+});
+
+test('ssh alias: resolved only for ssh transports', () => {
+  const bin = makeBin({ ...BOTH, ssh: 'echo "hostname github.com"' });
+  for (const url of ['https://internal.example/a/b', 'http://internal.example/a/b', 'git://internal.example/a/b']) {
+    assertError(detectUrl(url, { bin }), 3, /gh auth login --hostname internal\.example/);
+  }
+  for (const url of [
+    'ssh://git@internal.example/a/b',
+    'git+ssh://git@internal.example/a/b',
+    'ssh+git://git@internal.example/a/b',
+    'SSH://git@internal.example:22/a/b',
+    'git@internal.example:a/b',
+    'internal.example:a/b',
+  ]) {
+    assertHost(detectUrl(url, { bin }), 'github', 'a/b');
+  }
+  // A push URL follows the same rule: an https host is never resolved as an ssh alias.
+  assertHost(detect(makeRepo({ origin: ['git@bitbucket.org:a/b.git', 'https://internal.example/x/y'] }), { bin }), 'bitbucket', 'a/b');
+  // What ssh prints is a host only when it reads as one.
+  for (const hostname of ['-oProxyCommand=x', 'github.com/x', '.github.com', '']) {
+    assertError(detectUrl('lab:a/b', { bin: makeBin({ ...BOTH, ssh: `echo "hostname ${hostname}"` }) }), 3);
+  }
+});
+
+test('a bracketed scp-style URL exits 3', () => {
+  const bin = makeBin(BOTH);
+  for (const url of ['[git@github.com:22]:a/b', '[github.com:22]:a/b', '[git@github.com]:a/b', 'ssh://git@[github.com]:22/a/b']) {
+    assertError(detectUrl(url, { bin }), 3);
+  }
+});
+
+test('host, owner and name hold only safe characters', () => {
+  const bin = makeBin(BOTH);
+  const cwd = [];
+  for (const repo of [
+    'acme/$(touch PWNED)', 'acme/`touch PWNED`', 'acme/a;touch PWNED', 'acme/wid get', 'acme/wid\\tget', 'acme/wid\\x1bget',
+    'acme/"widget"', "acme/'widget'", 'acme/*', 'ac me/widget', 'acme/wid&get', 'acme/wid|get', 'acme/wid$get',
+    '~u/b', '-x/--repo', 'acme/-rf', '../b', 'a/..', 'a/.', './b', 'a/.git', 'a/..git', 'a/b?x=1', 'a/b#frag', 'a%2Fb/c', 'a/b%2Fc',
+    'a/b:c', 'a/b@c', 'a/wíd', 'a//b', 'a/b/c',
+  ]) {
+    for (const url of [`git@github.com:${repo}`, `https://bitbucket.org/${repo}`, `ssh://git@github.com/${repo}`]) {
+      const dir = rawRepo(url);
+      cwd.push(dir);
+      assertError(detect(dir, { bin }), 3);
+    }
+  }
+  for (const dir of cwd) assert.deepEqual(fs.readdirSync(dir).filter((f) => f !== '.git'), []);
+
+  for (const host of ['-github.com', '.github.com', 'github.com_', 'git hub.com', 'github.com;x', 'github.com%2e', '$(touch PWNED)']) {
+    assertError(detectRaw(`https://${host}/a/b`, { bin }), 3);
+    assertError(detectRaw(`git@${host}:a/b`, { bin }), 3);
+  }
+
+  assertHost(detectUrl('https://github.com/Acme_Co/my-widget_2.js', { bin }), 'github', 'Acme_Co/my-widget_2.js');
+  assertHost(detectUrl('https://github.com/acme/.github', { bin }), 'github', 'acme/.github');
+  for (const suffix of ['.GIT', '.Git', '.git']) {
+    assertHost(detectUrl(`git@bitbucket.org:acme/widget${suffix}`, { bin }), 'bitbucket', 'acme/widget');
+  }
+});
+
+test('credentials in a malformed URL, a query or a fragment are never printed', () => {
+  const bin = makeBin(BOTH);
+  const leak = /SECRET|user/;
+  for (const url of [
+    'https://user:SECRET/x@github.com/a/b',
+    'https://user:QSE#CRET@github.com/a/b',
+    'https://user:QSE?CRET@github.com/a/b',
+    'https://gitlab.com/a/b?access_token=QSECRET',
+    'https://github.com/a/b?access_token=QSECRET',
+    'https://gitlab.com/a/b#QSECRET',
+    'git@gitlab.com:a/b?access_token=QSECRET',
+    'ftp://user:SECRET@github.com/a/b',
+  ]) {
+    const r = detectUrl(url, { bin });
+    assertError(r, 3);
+    assert.doesNotMatch(r.stderr, leak, url);
+  }
+  const query = detectUrl('https://gitlab.com/a/b?access_token=QSECRET', { bin });
+  assert.ok(query.stderr.includes('(https://gitlab.com/a/b)'), query.stderr);
+
+  for (const urls of [
+    ['https://user:SECRET@github.com/a/b', 'https://bitbucket.org/a/b?access_token=QSECRET'],
+    ['https://github.com/a/b', 'https://user:SECRET@bitbucket.org/x@y/a/b'],
+    ['https://bitbucket.org/a/b', 'https://bitbucket.org/a/c?access_token=QSECRET'],
+    ['https://bitbucket.org/a/b', 'https://bitbucket.org/a/c#QSECRET'],
+  ]) {
+    const r = detect(makeRepo({ origin: urls }), { bin });
+    assertError(r, 5);
+    assert.doesNotMatch(r.stderr, leak, urls[1]);
+  }
+});
+
+test('only https, http, ssh, git, git+ssh, ssh+git and scp-style URLs are read; a port is a number', () => {
+  const bin = makeBin(BOTH);
+  for (const url of [
+    'ftp://github.com/a/b',
+    'ftps://github.com/a/b',
+    'foo::https://github.com/a/b',
+    'FILE://github.com/a/b',
+    'file://github.com/a/b',
+    'rsync://github.com/a/b',
+    '://github.com/a/b',
+    'https://github.com:evil/a/b',
+    'https://github.com:22x/a/b',
+    'ssh://git@github.com:22:33/a/b',
+    'ssh://git@github.com:-1/a/b',
+  ]) {
+    assertError(detectRaw(url, { bin }), 3);
+  }
+  for (const url of [
+    'HTTPS://github.com/a/b',
+    'http://github.com/a/b',
+    'Git+SSH://git@github.com/a/b',
+    'ssh+git://git@github.com:22/a/b',
+    'https://github.com:/a/b',
+  ]) {
+    assertHost(detectUrl(url, { bin }), 'github', 'a/b');
+  }
+});
+
+test('a CLI on PATH that is not executable is not there', () => {
+  const plain = (name) => {
+    const bin = makeBin({ gh: null, twg: null });
+    fs.writeFileSync(path.join(bin, name), '#!/bin/sh\nexit 0\n', { mode: 0o644 });
+    return bin;
+  };
+  assertError(detectUrl('git@bitbucket.org:acme/widget.git', { bin: plain('twg') }), 4, /twg, the Atlassian CLI/);
+  assertError(detectUrl('git@github.com:acme/widget.git', { bin: plain('gh') }), 4, /gh, the GitHub CLI/);
+  // A directory of that name does not count either.
+  const bin = makeBin({ gh: null, twg: null });
+  fs.mkdirSync(path.join(bin, 'twg'));
+  assertError(detectUrl('git@bitbucket.org:acme/widget.git', { bin }), 4);
+  // Nor does a plain file count as ssh or as a logged-in gh.
+  assertError(detectUrl('lab:acme/widget.git', { bin: plain('ssh') }), 3);
+  assertError(detectUrl('https://ghe.example/acme/widget.git', { bin: plain('gh') }), 3);
+});
+
+test('a remote without a fetch URL exits 2, and so do extra arguments', () => {
+  const bin = makeBin(BOTH);
+  const gh = 'https://github.com/acme/widget.git';
+  assertError(detectRaw([null, gh], { bin }), 2, /remote 'origin' has no fetch URL/);
+  assertError(detectRaw([''], { bin }), 2, /remote 'origin' has no fetch URL/);
+  assertError(detectRaw(['', gh], { bin }), 2, /remote 'origin' has no fetch URL/);
+  // An empty push URL is skipped.
+  assertHost(detectRaw([gh, ''], { bin }), 'github', 'acme/widget');
+
+  for (const args of [['origin', 'extra'], ['origin', 'origin'], ['origin', ''], ['origin', '--help']]) {
+    const r = detect(makeRepo({ origin: gh }), { bin, args });
+    assertError(r, 2, /expected one argument/);
+  }
 });
 
 // Contract: the real CLIs still accept the flags the skill passes.
@@ -368,4 +629,25 @@ test('contract: gh accepts the flags the skill uses', { skip: which('gh') ? fals
   assertFlags('gh', ['pr', 'edit'], ['--title', '--body-file', '--base']);
   assertFlags('gh', ['pr', 'list'], ['--head', '--state', '--json']);
   assertFlags('gh', ['repo', 'view'], ['--json', '--jq']);
+});
+
+test('a remote from a legacy .git/remotes file, and a URL list reset by an empty value, are read', () => {
+  const bin = makeBin({ gh: 'exit 1', twg: 'exit 0' });
+  const legacy = makeRepo();
+  fs.mkdirSync(path.join(legacy, '.git', 'remotes'), { recursive: true });
+  fs.writeFileSync(path.join(legacy, '.git', 'remotes', 'old'), 'URL: git@bitbucket.org:acme/widget.git\n');
+  assertHost(detect(legacy, { bin, args: ['old'] }), 'bitbucket', 'acme/widget');
+
+  // An empty value resets the list in git, so only the URL after it counts.
+  const reset = makeRepo();
+  for (const u of ['https://gitlab.example/x/y.git', '', 'git@github.com:acme/widget.git']) git(reset, 'config', '--add', 'remote.origin.url', u);
+  assertHost(detect(reset, { bin }), 'github', 'acme/widget');
+});
+
+test('a newline in a push URL after a reset exits 3', () => {
+  const bin = makeBin({ gh: 'exit 1', twg: 'exit 0' });
+  const repo = makeRepo({ origin: 'git@bitbucket.org:acme/widget.git' });
+  for (const u of ['', 'git@bitbucket.org:acme/widget.git\ngit@bitbucket.org:acme/widget.git']) git(repo, 'config', '--add', 'remote.origin.pushurl', u);
+  assertError(detect(repo, { bin }), 3, /control character/);
+  assertError(detect(repo, { bin, env: { BASHOPTS: 'xpg_echo' }, args: ['a\\nb'] }), 2, /no remote named/);
 });
