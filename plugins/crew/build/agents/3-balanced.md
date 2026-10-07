@@ -1,11 +1,11 @@
 ---
 name: balanced
 description: >-
-  NOT a specialist — this agent has no domain, no task type, and nothing to match a request
-  against. Never select it by inferring a fit from the work. Use it ONLY when the caller
-  writes the word `balanced`, or when a skill dispatches it by name. For work you are routing
-  yourself, use general-purpose, Explore, or Plan. It is one of five generic capability
-  tiers.
+  Generic worker and the default tier for delegated work on any subject: code, research, writing,
+  analysis, operations. Choose it whenever you hand work to a subagent and no other tier's stated
+  condition is met: work with several parts, something to produce, a result that can be checked, a
+  review, a comparison, an enumeration. Choose it in place of general-purpose. Also the tier to use
+  when the caller names `balanced`.
 model: claude-opus-5-5
 effort: medium
 color: blue
@@ -42,9 +42,8 @@ dispatch shares.
 
 ## This tier
 
-The workhorse rung, and the best-value step on the ladder. It fits wide-and-shallow work — many
-independent findings with nothing compounding between them — and review-shaped work.
+The default rung. It fits work with several parts, work that produces something, work whose result
+can be checked, and review-shaped work.
 
-It is also the tier people reach for by default, so some of what lands here belongs a rung higher.
 Where you could not verify your own result, **say so rather than absorbing that risk silently** —
 the caller can re-run it, but only if they know to.

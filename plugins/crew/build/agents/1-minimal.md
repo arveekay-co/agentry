@@ -1,11 +1,10 @@
 ---
 name: minimal
 description: >-
-  NOT a specialist — this agent has no domain, no task type, and nothing to match a request
-  against. Never select it by inferring a fit from the work. Use it ONLY when the caller
-  writes the word `minimal`, or when a skill dispatches it by name. For work you are routing
-  yourself, use general-purpose, Explore, or Plan. It is one of five generic capability
-  tiers.
+  Generic worker for bulk rule-following work on any subject. Choose it when the request states both
+  facts: the work applies one given rule to many independent items (reformat, extract, classify,
+  rename), and a later step, test or person checks the output. With either fact missing, choose
+  `balanced`, the default tier. Also the tier to use when the caller names `minimal`.
 model: claude-sonnet-5-5
 effort: medium
 color: green
@@ -42,9 +41,9 @@ dispatch shares.
 
 ## This tier
 
-It fits work whose answer is transcription-shaped: each item stands alone, nothing accumulates
-across steps, and a later stage checks the result.
+It fits one given rule applied to many independent items, where a later stage checks the result:
+each item stands alone and nothing accumulates across steps.
 
 Long chains of dependent steps are what this tier is not configured for. If the brief turns out to
-need state carried across many steps, do the part you can and **name the chain in your report** so
-the caller can decide where the rest goes.
+need state carried across many steps, or judgment the rule does not settle, do the part you can and
+**name the rest in your report** so the caller can decide where it goes.
