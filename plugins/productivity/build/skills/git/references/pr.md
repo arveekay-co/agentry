@@ -1,7 +1,7 @@
 # PR mode
 
 Open a PR for the current branch, into the branch it was cut from. Draft the title and the
-description from the commits and the diff between the two branches. The terms, the hard rules, the
+PR body from the commits and the diff between the two branches. The terms, the hard rules, the
 writing rules, and the explorer are in `SKILL.md`. Below, `<branch>` is the current branch and
 `<remote>` is its remote.
 
@@ -48,9 +48,11 @@ host github|bitbucket
 repo <owner>/<name>
 ```
 
-If it fails, show its output exactly and stop. It fails when the remote is on neither GitHub nor
-Bitbucket Cloud, when the CLI of the host is not installed, and when the remote fetches from one
-host and pushes to another, or from one Bitbucket repository and pushes to another.
+If it fails, show its output exactly and stop. It fails in these cases:
+
+- The remote is on neither GitHub nor Bitbucket Cloud.
+- The CLI of the host is not installed.
+- The remote fetches from one host or repository, and pushes to another.
 
 The steps below give one command for each host. Run only the command of this host: `gh` for
 `github`, `twg` for `bitbucket`. For `bitbucket`, `<workspace>` is the `<owner>` part of `repo`, and
@@ -63,6 +65,13 @@ The steps below give one command for each host. Run only the command of this hos
 | title | `title` | `title` |
 | base of the PR | `baseRefName` | `destination.branch.name` |
 | draft | `isDraft` | `draft` |
+
+Last, do the branch check. Check `<branch>` with the `check-branch.sh` command from the Files
+section of `SKILL.md`.
+
+- If it prints `branch`, go to step 3.
+- If it prints `trunk` or a problem, read `references/branch.md`. Follow "PR mode on a trunk
+  branch" or "A name that is not valid". That section names the next step.
 
 ## 3. Find the base
 
@@ -146,7 +155,7 @@ PR #<number> is already open for `<branch>`:
   <url>
   <its title>  →  base: <the base of the PR>
 
-  /productivity:git pr --update               rewrite #<number>'s title and description from the current commits
+  /productivity:git pr --update               rewrite #<number>'s title and PR body from the current commits
   /productivity:git pr --new --base <other>   open a second PR — the host keeps one open PR per branch→base pair,
                                               so a new one needs a different base
 ```
@@ -157,13 +166,16 @@ the reason why `--new` can be the right choice.
 - With `--update`, select the PR to rewrite. One open PR is the selected one. Of several, it is the
   one whose base is the explicit base from step 1. If no explicit base selects one, list them, ask
   for the base, and stop. Keep the number of the selected PR for step 7. If step 1 gave no explicit
-  base, use the base of the selected PR as the base from here on, because the PR compares against
-  it.
+  base, use the base of the selected PR from here on. The PR compares against it.
 - With `--new`, compare the base from step 3 with the base of every open PR in the list. If one is
   equal, there is no second PR to open: GitHub refuses it, and Bitbucket rewrites the open PR.
   Report that and stop, before the range is read.
 
 ## 5. Read the range
+
+In the commands of this step, write `<remote>/<base>` for `<base>` when the check
+`git rev-parse -q --verify refs/remotes/<remote>/<base>` prints a hash. The host compares against
+the branch on the remote. Otherwise, write `<base>` as it is.
 
 Make sure that the range is not empty:
 
@@ -201,14 +213,14 @@ at a time. If the sum is 100 or more, send the explorer with these commands (see
    These paths are uncommitted. They are not in the PR.
 ```
 
-The description describes the change in the diff, not the commit messages.
+The PR body describes the change in the diff, not the commit messages.
 
 If `git status` lists paths, continue. Do not describe them. Name them in the report.
 
 ## 6. Draft
 
-Draft in this order: title, `## Summary`, `## Test plan`, then the conditional sections. Use the
-writing rules in `SKILL.md` and the description rules below. Do not show the draft or a rules
+Draft in this order: title, `## Summary`, `## Test plan`, then the footers. Use the writing rules
+in `SKILL.md` and the PR body rules below. Do not show the draft or a rules
 review.
 
 Check the title with the `check-message.sh --title` command from the Files section of `SKILL.md`. If
@@ -231,31 +243,31 @@ update. For a new PR, run the command of the host:
 
 ```bash
 gh pr create --base <base> --draft --title '<title>' --body-file - <<'EOF'
-<description>
+<PR body>
 EOF
 ```
 
 ```bash
 twg bitbucket pull-requests create --workspace <workspace> --repo <slug> --source <branch> --dest <base> --draft --title '<title>' --description-file /dev/stdin -o json --output-summary none --select id,links.html.href <<'EOF'
-<description>
+<PR body>
 EOF
 ```
 
 - If step 1 read `--ready`, remove `--draft`.
 - In the title, write each `'` as `'\''`. Otherwise, the shell quoting breaks.
-- Do not use `--body` or `--description`. Do not escape characters in the description.
+- Do not use `--body` or `--description`. Do not escape characters in the PR body.
 
 With `--update`, use the PR number from step 4:
 
 ```bash
 gh pr edit <number> --title '<title>' --body-file - <<'EOF'
-<description>
+<PR body>
 EOF
 ```
 
 ```bash
 twg bitbucket pull-requests update --workspace <workspace> --repo <slug> --pull-request <number> --title '<title>' --description-file /dev/stdin -o json --output-summary none --select id,links.html.href <<'EOF'
-<description>
+<PR body>
 EOF
 ```
 
@@ -263,55 +275,74 @@ Add the base to this command only if step 1 gave an explicit base: `--base <base
 `--dest <base>` for `twg`. An inferred base never moves an existing PR to a different base.
 
 If a command fails (authentication, a protected branch, a missing base, or any other cause), show
-the output exactly and stop. On success, `gh` prints the PR URL, and `twg` prints it as
-`links.html.href`. Take the URL from that output, never from memory.
+the output exactly and stop. If this run created a branch, add its `branch:` line.
+
+On success, `gh` prints the PR URL, and `twg` prints it as `links.html.href`. Take the URL from that
+output, never from memory.
 
 ## 8. Report
 
 ```
 <url>
 <title>
-base: <base> (inferred | from arguments)
+base: <base> (inferred | from arguments | the branch you were on)
 ```
 
 Then add one line for each case that applies:
 
+- the `branch:` lines of `references/branch.md`.
 - `updated PR #<number>` — when this run took the `--update` path rather than creating.
 - `not in this PR: <paths>` — the uncommitted files from step 5.
 - `base is ambiguous; <alternative> is the other candidate — pass it as an argument to use it` —
   from step 3.
 - `default branch could not be determined; the base tie-break ran without it` — from step 3.
 
-## Description rules
+## PR body rules
+
+The host can use the title and the PR body as the message of a squashed commit. So the PR body has
+the parts of a commit body: the problem, the change, then the footers.
 
 **Rules** apply unless a user instruction plainly overrides them. **Defaults** apply unless this
 branch gives a reason to differ.
 
 Rules:
 
-- Start with `## Summary`: 1 to 4 bullets, in order of impact, one idea each. Put behavior changes
-  (`feat`, `fix`, `perf`, a behavioral `refactor`) before cosmetic ones (`style`, `docs`, comments,
-  renames, formatting).
+- Start with `## Summary`. Open it with the problem: what is wrong or missing before this branch.
+  If no source gives the problem, start with the bullets.
+- Then give the change in 1 to 4 bullets, in order of impact, one idea each. Put behavior changes
+  (`feat`, `fix`, `perf`) before cosmetic ones (`style`, `docs`, comments, renames, formatting).
+- Write one bullet for each change, not for each commit. Four commits in one subsystem make one
+  bullet.
 - Next, write `## Test plan`: a `- [ ]` checklist. Each item names a concrete action and the result
   that confirms it. If no manual step applies, say so in one line and name the automated tests that
   cover the change.
-- Add `## Breaking changes` when the range breaks something for a user of this code (see the
-  writing rules).
+- End with the footers, in one last paragraph with no heading. Write each footer as a commit
+  footer (see `SKILL.md`). There is no `## Breaking changes` or `## Related` heading.
+- For a breaking change, write `BREAKING CHANGE: <description>` as the first footer. Give the
+  break and the migration path.
 - Do not repeat the title. Do not open with filler such as "This PR…" or "This change…".
-- Reduce the range to its net change. These are not bullets: a fix that the branch later reverts,
+- Reduce the range to its net change. Leave out a change that the branch later reverts. Leave out
   a wip commit, a `fixup!` commit, and a commit left over from a rebase.
-- Do not write one bullet per commit. Four commits in one subsystem make one bullet.
-- Claude Code or a project instruction file can ask for an attribution line. Put it last, exactly
-  as given.
+- Claude Code or a project instruction file can ask for an attribution line. Put it last, after
+  the footers, exactly as given.
 
 Defaults:
 
-- Add `## Related` when the commit messages or the context hold issue references. Use a closing
+- Write an issue reference from the commit messages or the context as a footer. Use a closing
   keyword (`Closes #123`, `Fixes #789`, `Resolves #456`) when the branch fully resolves the issue,
   and `Refs #456` when it does not.
 - When the commit messages and the diff disagree, trust the diff.
 - For many trivial files, write one specific summary, not a file list: "rename `foo` to `bar`
   across 14 call sites".
+
+**Release notes.** These rules apply when the base is `main` and `<branch>` is `develop` or starts
+with `release/`.
+
+- The title follows the normal rules.
+- Group the Summary bullets under the plain lines `Features:`, `Fixes:`, and `Performance:`. Write
+  one bullet for each change of that type. The limit of 4 bullets does not apply.
+- Omit an empty group. Write no bullet for a change of another type.
+- If every group is empty, write the Summary as for any PR.
 
 Weak titles, and their repairs:
 
@@ -331,8 +362,11 @@ Example, for a branch of six commits, three of them fixups:
 perf(search): fetch facet counts in one query instead of per facet
 
 ## Summary
+A search runs one count query for each facet. A 12-facet search makes
+13 round trips.
+
 - Replace the per-facet count queries with one grouped query. A
-  12-facet search made 13 round trips and now makes 2.
+  12-facet search now makes 2 round trips.
 - Cache the facet schema for the whole request. The grouped query
   needs it once per search, not once per facet.
 - Remove `FacetCounter`, which has no caller after this change.
@@ -343,6 +377,5 @@ perf(search): fetch facet counts in one query instead of per facet
 - [ ] Search for a term with no results. Make sure that every facet
       shows 0 and that no section disappears.
 
-## Related
 Closes #4471
 ```
