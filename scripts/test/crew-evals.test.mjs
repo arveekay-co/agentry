@@ -117,7 +117,8 @@ test('dispatchOutcome', () => {
   assert.equal(dispatchOutcome([]), 'none');
   assert.equal(dispatchOutcome([{ type: 'crew:minimal' }]), 'crew:minimal');
   assert.equal(dispatchOutcome([{ type: 'general-purpose' }]), 'general-purpose');
-  assert.equal(dispatchOutcome([{ type: 'crew:deep' }, { type: 'crew:deep' }]), 'several');
+  assert.equal(dispatchOutcome([{ type: 'crew:deep' }, { type: 'crew:deep' }]), 'crew:deep', 'parallel dispatches to one agent');
+  assert.equal(dispatchOutcome([{ type: 'crew:deep' }, { type: 'crew:light' }]), 'several');
 });
 
 test('authorOutcome: the last line decides', () => {
@@ -125,6 +126,7 @@ test('authorOutcome: the last line decides', () => {
   assert.equal(authorOutcome('tier: crew:light\n\nOn reflection.\ntier: none\n'), 'none');
   assert.equal(authorOutcome('Because.\n**`tier: crew:balanced`**'), 'crew:balanced');
   assert.equal(authorOutcome('Tier: crew:Exhaustive.'), 'crew:exhaustive');
+  assert.equal(authorOutcome('Row 2.\n\n```\ntier: crew:deep\n```\n'), 'crew:deep', 'a closing fence is ignored');
   assert.equal(authorOutcome('tier: crew:deep\nHope that helps.'), null);
   assert.equal(authorOutcome('tier: crew:fastest'), null);
   assert.equal(authorOutcome('tier: deep'), null);
@@ -159,7 +161,7 @@ test('byTask: passes, majority and flips', () => {
   const tasks = Object.fromEntries(byTask(records).map((t) => [t.id, t]));
   assert.deepEqual(Object.keys(tasks), ['t1', 't2', 't3', 't4', 't5', 't6']);
   assert.deepEqual({ pass: tasks.t1.pass, runs: tasks.t1.runs, majority: tasks.t1.majority, flipped: tasks.t1.flipped }, { pass: 2, runs: 3, majority: 'crew:deep', flipped: true });
-  assert.equal(tasks.t2.majority, 'crew:exhaustive', 'the first outcome wins a tie');
+  assert.equal(tasks.t2.majority, 'split', 'no outcome holds more than half the runs');
   assert.deepEqual({ majority: tasks.t6.majority, flipped: tasks.t6.flipped, pass: tasks.t6.pass }, { majority: 'none', flipped: false, pass: 0 });
 });
 
@@ -195,7 +197,7 @@ test('summarise: counts over hand-built records', () => {
   assert.equal(s.modelOverrides, 2);
   assert.equal(s.pinViolations, 1);
   assert.equal(s.tasks, 6);
-  assert.equal(s.majorityExact, 2, 't1 and t5');
+  assert.equal(s.majorityExact, 1, 't1; t5 is split');
   assert.equal(s.flipped, 5);
 });
 

@@ -57,8 +57,8 @@ itself runs at. A session counts only the facts the brief states, so `minimal`, 
 **At authoring time, with the `tier` skill.** The author of a pipeline knows facts a brief leaves
 out: whether a later step checks the output, and whether the step runs unattended. Ask which tier a
 step needs, and the skill names the `crew:<tier>` to hard-code, or `none` when the step is too
-small to dispatch or belongs to a specialist agent. Hand it work to do, as in
-`/crew:tier <the work>`, and it picks the tier and dispatches it.
+small to dispatch or belongs to a specialist agent. `/crew:tier <the step>` names the tier and
+stops; `/crew:tier <the work> and run it` also dispatches the work to that tier.
 
 **By name.** Write the tier's name in the request: "use the deep agent to …". The name outranks the
 table.

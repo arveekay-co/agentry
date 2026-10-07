@@ -75,10 +75,12 @@ export function check(tasks) {
   return errors;
 }
 
-// Count tasks by expected tier (author view) and domain.
+// Count tasks by expected tier (author view) and domain. Tasks that carry their own expectation
+// (`named`, `none`, inline `natural`) are left out.
 export function table(tasks) {
   const rows = Object.fromEntries(DOMAINS.map((d) => [d, Object.fromEntries(TIERS.map((t) => [t, 0]))]));
   for (const t of tasks) {
+    if (t.expect !== undefined) continue;
     const tier = expected(t, 'author');
     if (rows[t.domain]) rows[t.domain][tier] += 1;
   }
@@ -92,9 +94,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log(`${'domain'.padEnd(16)}${TIERS.map((t) => t.padStart(11)).join('')}`);
   for (const d of DOMAINS) console.log(`${d.padEnd(16)}${TIERS.map((t) => String(counts[d][t]).padStart(11)).join('')}`);
   const runtime = Object.fromEntries(TIERS.map((t) => [t, 0]));
-  for (const t of tasks) runtime[expected(t, 'runtime')] += 1;
+  for (const t of tasks) if (t.expect === undefined) runtime[expected(t, 'runtime')] += 1;
   console.log(`${'run-time view'.padEnd(16)}${TIERS.map((t) => String(runtime[t]).padStart(11)).join('')}`);
-  console.log(`${tasks.length} task(s), ${errors.length} error(s)`);
+  const own = tasks.filter((t) => t.expect !== undefined).length;
+  console.log(`${tasks.length} task(s), ${own} with their own expectation (not in the table), ${errors.length} error(s)`);
   for (const e of errors) console.log(e);
   process.exit(errors.length ? 1 : 0);
 }

@@ -54,17 +54,20 @@ export function skillsInvoked(events) {
     .map((c) => c.input?.skill ?? c.input?.command ?? '(unnamed)');
 }
 
-// The outcome of a run that is scored by its dispatch.
+// The outcome of a run that is scored by its dispatch. Parallel dispatches that all name the same
+// agent count as that agent; dispatches to different agents are `several`.
 export function dispatchOutcome(dispatches) {
   if (!dispatches.length) return 'none';
-  if (dispatches.length > 1) return 'several';
-  return dispatches[0].type;
+  const types = new Set(dispatches.map((d) => d.type));
+  return types.size === 1 ? dispatches[0].type : 'several';
 }
 
 // The outcome of an author-frame run: the reply's last line, `tier: crew:<name>` or `tier: none`.
-// Markdown emphasis and code marks around it are ignored. Anything else is unparseable: null.
+// Markdown emphasis and code marks around it, and a closing code fence after it, are ignored.
+// Anything else is unparseable: null.
 export function authorOutcome(text) {
-  const last = String(text ?? '').trim().split('\n').pop().replace(/[`*_]/g, '').trim();
+  const lines = String(text ?? '').trim().split('\n').filter((l) => !/^\s*(```.*)?$/.test(l));
+  const last = (lines.pop() ?? '').replace(/[`*_]/g, '').trim();
   const m = last.match(/^tier:\s*(crew:(?:minimal|light|balanced|deep|exhaustive)|none)\.?$/i);
   return m ? m[1].toLowerCase() : null;
 }
@@ -108,8 +111,8 @@ function add(map, key, record) {
   if (passes(record)) map[key].pass += 1;
 }
 
-// Per-task roll-up, in first-seen order: passes, runs, outcome counts, the majority outcome (the
-// first outcome to reach the top count wins a tie), and whether the runs disagreed.
+// Per-task roll-up, in first-seen order: passes, runs, outcome counts, the majority outcome (one
+// that more than half the runs gave, else `split`), and whether the runs disagreed.
 export function byTask(records) {
   const tasks = new Map();
   for (const r of records) {
@@ -120,7 +123,8 @@ export function byTask(records) {
     t.outcomes[r.outcome] = (t.outcomes[r.outcome] ?? 0) + 1;
   }
   return [...tasks.values()].map((t) => {
-    const majority = Object.entries(t.outcomes).reduce((best, e) => (e[1] > best[1] ? e : best))[0];
+    const [top, count] = Object.entries(t.outcomes).reduce((best, e) => (e[1] > best[1] ? e : best));
+    const majority = count > t.runs / 2 ? top : 'split';
     return { ...t, majority, flipped: Object.keys(t.outcomes).length > 1 };
   });
 }
