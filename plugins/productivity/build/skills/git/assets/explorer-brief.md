@@ -4,12 +4,16 @@ Send the explorer with the Agent tool:
 
 - `subagent_type`: `crew:balanced`
 - `description`: a few words, such as "Read staged diff"
-- `prompt`: the template below. Replace `<repository path>` and `<commit | PR>`. Replace
+- `prompt`: the template below. Replace `<identity>` and `<commit | PR>`. Replace
   `<the commands>` with the command list from commit step 2 or PR step 5, with `<base>` filled in.
   Leave `<path>` for the explorer.
 
 ````
-Read only. Do not edit, write, stage, commit, or push. Work in <repository path>.
+Read only. Do not edit, write, stage, commit, or push. Do not use cd or git -C.
+First, run git rev-parse --absolute-git-dir. If the output is not
+<identity>
+you are in a different repository: run nothing else, and report only that
+output under NOT CHECKED.
 Run only the commands below. Do not read files from disk: the working tree can
 hold changes that are not in this <commit | PR>.
 

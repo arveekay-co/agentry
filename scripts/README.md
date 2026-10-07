@@ -9,7 +9,8 @@ Each script's header comment documents its flags.
 | `release.mjs` | Tags each shipping plugin whose version has no `<plugin>--v<version>` tag yet and moves `<plugin>--stable` (not for `-rc.N`) | CI on push to `main`; `--dry-run` locally |
 | `sync-vendored.mjs` | Rebuilds a vendored plugin from its pinned upstream (map → patch → overlay), checks staleness, verifies integrity | you, on demand ([`plugins/vendor/README.md`](../plugins/vendor/README.md)) |
 
-Tests build their fixtures in temp directories:
+`test/` holds the tests for this tooling and for the scripts that plugins ship. They build their
+fixtures in temp directories:
 
 ```bash
 node --test "scripts/test/*.test.mjs"

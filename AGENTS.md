@@ -24,7 +24,7 @@ Cross-cutting rules for every task in this repo. Apply unless the user explicitl
 
 A plugin is a `build/.claude-plugin/plugin.json` manifest plus the components it ships — write both directly. Shapes and required files: §Per-plugin contract; which host gets what: §Host support. End-to-end flow, from naming through first release: `plugins/README.md`.
 
-Test what is worth testing — evals for skills whose output quality matters, fixture tests for hooks — and keep the sets beside the plugin so a later change can re-run them.
+Test what is worth testing — evals for skills whose output quality matters, fixture tests for hooks — and keep the sets beside the plugin so a later change can re-run them. Tests for a script a plugin ships go in `scripts/test/`, where the gate runs them.
 
 **Small updates** (bug fix, doc tweak, minor change): edit `build/`, bump `version` (PATCH) in every manifest the plugin has, open PR, merge — CI auto-releases.
 
@@ -83,7 +83,7 @@ Source of truth: `plugins/` for what exists, the catalogs for what is registered
 - `.agents/plugins/marketplace.json` — Codex stable catalog (`agentry`), same entry shape, Codex-hosted plugins only.
 - `plugins/.claude-plugin/marketplace.json`, `plugins/.agents/plugins/marketplace.json` — the dev catalogs (`agentry-dev`), one per host, with `./` working-tree sources. They sit inside `plugins/` because both hosts resolve `./` sources against the marketplace root.
 - `plugins/<name>/` — first-party plugins. `plugins/vendor/<name>/` — vendored third-party plugins. A plugin's manifest `name` equals its catalog `name`; the directory basename matches by convention.
-- `scripts/` — repo tooling (validate, release, vendored sync) and its tests. Nothing here ships.
+- `scripts/` — repo tooling (validate, release, vendored sync) and its tests; `scripts/test/` also holds the tests for scripts that plugins ship. Nothing here ships.
 - `.github/workflows/` — `validate.yml` (every PR) and `release.yml` (push to `main`: validate, then tag).
 - `.claude/settings.json` — permission rules for this repo's own sessions.
 - `.tmp*/` — agent scratch space (§Scratch space).
