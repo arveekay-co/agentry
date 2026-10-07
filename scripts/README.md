@@ -10,8 +10,13 @@ Each script's header comment documents its flags.
 | `sync-vendored.mjs` | Rebuilds a vendored plugin from its pinned upstream (map → patch → overlay), checks staleness, verifies integrity | you, on demand ([`plugins/vendor/README.md`](../plugins/vendor/README.md)) |
 
 `test/` holds the tests for this tooling and for the scripts that plugins ship. They build their
-fixtures in temp directories:
+fixtures in temp directories.
+
+## The gate
 
 ```bash
-node --test "scripts/test/*.test.mjs"
+node --test "scripts/test/*.test.mjs" && node scripts/validate.mjs
 ```
+
+`validate.mjs` runs `claude plugin validate --strict` only when `claude` is on `PATH`; without it
+the step is skipped with a warning. `--ci` makes the CLI required, and CI runs the gate with it.

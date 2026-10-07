@@ -7,11 +7,10 @@ by `scripts/sync-vendored.mjs`**, never edited in place. CI recomputes its tree 
 
 ## When to vendor
 
-- **Upstream is a bare skill or skill collection** (no plugin manifest) — the common case. A
-  marketplace has nothing to resolve, so wrap it here.
-- **Upstream is already plugin-shaped** — a catalog *can* point at it with a `git-subdir` source
-  pinned to an upstream SHA. Vendoring is still the robust default: it survives upstream deletion or
-  force-push, and releases through our own tags.
+Vendor any third-party skill set the marketplace should offer, whether or not upstream ships a
+plugin manifest. Stable catalog entries resolve only to this repository (`scripts/validate.mjs`
+enforces the URL), so a vendored copy is how upstream code gets listed. It survives upstream
+deletion or force-push and releases through this repo's tags.
 
 Only vendor what the license permits us to redistribute (MIT, Apache-2.0, BSD). The upstream
 license file must travel with the code.
@@ -21,7 +20,7 @@ license file must travel with the code.
 ```
 plugins/vendor/<name>/
 ├── README.md              provenance, what changed vs upstream, install, usage
-├── vendor.json            upstream, pin, license, file map, tree hash, smoke
+├── vendor.json            vendoring inputs — fields in the table below
 ├── patches/*.patch        optional — edits to upstream files
 ├── overlay/               optional — files we author, added to build/
 └── build/
@@ -95,4 +94,5 @@ patch no longer applies, when an overlay would overwrite a mapped file, or when 
 file changed (`--accept-license-change`, after a human has read it).
 
 Sync is manual on purpose: an automated job would run unreviewed upstream code (the smoke command)
-under a write-capable CI token. The CI integrity check is offline and executes nothing vendored.
+under a write-capable CI token. The CI integrity check — `sync-vendored.mjs --all --verify-integrity`,
+run by `scripts/validate.mjs` — is offline and executes nothing vendored.
