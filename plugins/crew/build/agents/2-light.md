@@ -6,7 +6,7 @@ description: >-
   with several parts, or with something to produce, goes to `balanced`, the default tier. So does a
   decision, a diagnosis or a design, even when its answer is short. Also the tier to use when the
   caller names `light`.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: low
 color: cyan
 ---

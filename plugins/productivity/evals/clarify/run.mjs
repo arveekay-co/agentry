@@ -67,7 +67,7 @@ function positive(flag, value) {
   process.exit(2);
 }
 
-const opts = { tags: [], names: [], arms: [], runs: 3, jobs: 4, judge: true, model: 'claude-opus-5-5', judgeModel: JUDGE_MODEL, meaningModel: MEANING_MODEL };
+const opts = { tags: [], names: [], arms: [], runs: 3, jobs: 4, judge: true, model: 'claude-opus-5-6', judgeModel: JUDGE_MODEL, meaningModel: MEANING_MODEL };
 for (let a = process.argv.slice(2); a.length; ) {
   const flag = a.shift();
   if (flag === '--tag') opts.tags.push(a.shift());

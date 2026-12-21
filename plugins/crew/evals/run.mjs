@@ -8,7 +8,7 @@
 //        [--out FILE] [--tasks FILE]…
 //
 // --set, --id and --tasks repeat. Defaults: every task set that has tasks (the binding set runs only
-// when named), the full arm, 3 runs, 4 jobs, and a router on claude-opus-5-5 at medium effort.
+// when named), the full arm, 3 runs, 4 jobs, and a router on claude-opus-5-6 at medium effort.
 // --split keeps the core tasks of one split. --tasks reads task files in place of tasks/*.json.
 //
 // Sets and how a task is put to the session:
@@ -40,7 +40,8 @@
 // session at the first Agent call, so no subagent starts. Author-frame and binding runs have no
 // hook and run to the end. Runs load only project and local settings and a scrubbed environment:
 // no CLAUDE_* or ANTHROPIC_* variable reaches the session except the login ones, because
-// CLAUDE_CODE_EFFORT_LEVEL and CLAUDE_CODE_SUBAGENT_MODEL outrank the flags and the agent files.
+// CLAUDE_CODE_EFFORT_LEVEL outranks --effort and the agent files, and CLAUDE_CODE_SUBAGENT_MODEL_FORCE
+// outranks the agent files.
 //
 // The report goes to stdout and every run record to --out (default
 // .tmp/crew-evals/results/<timestamp>-<arm>-<sets>.json). A run that ends as `error` keeps its
@@ -92,7 +93,7 @@ function oneOf(flag, value, allowed) {
   return fail(`${flag} must be one of ${allowed.join(', ')}, not "${value}".`);
 }
 
-const opts = { sets: [], ids: [], files: [], split: null, frame: null, arm: 'full', runs: null, jobs: 4, model: 'claude-opus-5-5', effort: 'medium', keep: false, out: null };
+const opts = { sets: [], ids: [], files: [], split: null, frame: null, arm: 'full', runs: null, jobs: 4, model: 'claude-opus-5-6', effort: 'medium', keep: false, out: null };
 for (let a = process.argv.slice(2); a.length; ) {
   const flag = a.shift();
   const value = () => (a.length && !a[0].startsWith('--') ? a.shift() : fail(`${flag} needs a value.`));

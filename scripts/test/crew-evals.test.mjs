@@ -225,8 +225,8 @@ test('taskLines and summaryLines: the report text', () => {
 });
 
 test('bindingFailures', () => {
-  const pin = { agent: 'crew:light', model: 'claude-opus-5-5', effort: 'low' };
-  const turn = (more) => ({ model: 'claude-opus-5-5', effort: 'low', tools: [], ...more });
+  const pin = { agent: 'crew:light', model: 'claude-opus-5-6', effort: 'low' };
+  const turn = (more) => ({ model: 'claude-opus-5-6', effort: 'low', tools: [], ...more });
   const ran = (...turns) => [{ agentType: 'crew:light', turns }];
   assert.deepEqual(bindingFailures(pin, ran(turn(), turn({ tools: ['SubagentHandback'] }))), []);
   assert.deepEqual(bindingFailures(pin, ran(turn(), turn({ model: '<synthetic>', effort: undefined }))), []);
@@ -234,7 +234,7 @@ test('bindingFailures', () => {
   assert.match(bindingFailures(pin, [{ agentType: 'general-purpose', turns: [turn()] }])[0], /did not run \(ran: general-purpose\)/);
   assert.deepEqual(bindingFailures(pin, ran(turn({ effort: 'medium' }))), ['effort medium, pinned low']);
   assert.deepEqual(bindingFailures(pin, ran(turn({ effort: undefined }))), ['effort not recorded, pinned low']);
-  assert.deepEqual(bindingFailures(pin, ran(turn({ model: 'claude-sonnet-5-5' }))), ['model claude-sonnet-5-5, pinned claude-opus-5-5']);
+  assert.deepEqual(bindingFailures(pin, ran(turn({ model: 'claude-sonnet-5-6' }))), ['model claude-sonnet-5-6, pinned claude-opus-5-6']);
   assert.deepEqual(bindingFailures(pin, ran(turn({ tools: ['Agent'] }))), ['crew:light dispatched a subagent of its own']);
   assert.match(bindingFailures(pin, ran())[0], /no assistant turn/);
   assert.match(bindingFailures(pin, [...ran(turn()), { agentType: 'Explore', turns: [turn()] }])[0], /2 subagents ran/);

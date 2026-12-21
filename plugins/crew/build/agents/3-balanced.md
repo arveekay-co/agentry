@@ -6,7 +6,7 @@ description: >-
   condition is met: work with several parts, something to produce, a result that can be checked, a
   review, a comparison, an enumeration. Choose it in place of general-purpose. Also the tier to use
   when the caller names `balanced`.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: medium
 color: blue
 ---

@@ -7,7 +7,7 @@ description: >-
   unattended, choose `balanced`, the default tier. Thorough, broad or careful work runs at
   `balanced` too, and so does review. It is the slowest tier by a wide margin. Also the tier to use
   when the caller names `exhaustive`.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: xhigh
 color: orange
 ---
