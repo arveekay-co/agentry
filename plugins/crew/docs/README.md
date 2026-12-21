@@ -114,6 +114,18 @@ level (`medium`) unchanged. Every Sonnet figure in this folder is Sonnet 5 evide
 been re-measured on 5.5. The `minimal` → `light` gap and `minimal`'s cost lead are therefore both
 unverified on the current models.
 
+**Model change (2026-12-21, crew 4.1.0).** All five tiers move to the 5.6 models: `minimal` runs
+`claude-sonnet-5-6`, and `light`, `balanced`, `deep` and `exhaustive` run `claude-opus-5-6`. The
+effort levels are unchanged and carried over, not re-measured. What that means for this folder:
+
+- Nothing here was measured on 5.5 or 5.6. Anthropic says a level does not mean the same amount of
+  thinking on every model, so the quality and speed comparison named under 4.0.0 is still
+  the open work. It now applies to the 5.6 models, with Fable 5.2 in the place of Fable 5.1.
+- List prices are those of the 5.5 models, and Opus 5.6 also defaults to `medium`. The price and
+  default-rung notes under 3.1.0 hold.
+- Opus 5.6 needs 30-day data retention, which no earlier model in this roster did. `../README.md`
+  states what that means for an install.
+
 `SYNTHESIS.md` §10 records the naming: the document proposed `d1-bulk` … `d5-marathon`; bare
 adjectives shipped instead, and §10 states what that choice keeps and what it gives up.
 

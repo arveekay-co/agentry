@@ -5,7 +5,7 @@ description: >-
   facts: the work applies one given rule to many independent items (reformat, extract, classify,
   rename), and a later step, test or person checks the output. With either fact missing, choose
   `balanced`, the default tier. Also the tier to use when the caller names `minimal`.
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: medium
 color: green
 ---

@@ -16,13 +16,13 @@ first row whose facts all hold is the tier.
 
 | # | Facts about the work | Tier | Model | Effort |
 |---|---|---|---|---|
-| 1 | A long run of actions where each depends on the one before, **and** it runs to the end with nobody watching | `exhaustive` | Opus 5.5 | `xhigh` |
-| 2 | A decision, a diagnosis, or a design, **and** nothing checks it before it is relied on | `deep` | Opus 5.5 | `high` |
-| 3 | One given rule applied to many independent items, **and** a later step, test, or person checks the output | `minimal` | Sonnet 5.5 | `medium` |
-| 4 | One question about one thing, with a short answer, that is not a decision, a diagnosis, or a design. One long input read to answer it counts | `light` | Opus 5.5 | `low` |
-| 5 | All other work: several parts, something to produce, a result that can be checked, a review | `balanced` | Opus 5.5 | `medium` |
+| 1 | A long run of actions where each depends on the one before, **and** it runs to the end with nobody watching | `exhaustive` | Opus 5.6 | `xhigh` |
+| 2 | A decision, a diagnosis, or a design, **and** nothing checks it before it is relied on | `deep` | Opus 5.6 | `high` |
+| 3 | One given rule applied to many independent items, **and** a later step, test, or person checks the output | `minimal` | Sonnet 5.6 | `medium` |
+| 4 | One question about one thing, with a short answer, that is not a decision, a diagnosis, or a design. One long input read to answer it counts | `light` | Opus 5.6 | `low` |
+| 5 | All other work: several parts, something to produce, a result that can be checked, a review | `balanced` | Opus 5.6 | `medium` |
 
-`balanced` is the default, and it runs at Opus 5.5's own default effort. Adjectives move nothing:
+`balanced` is the default, and it runs at Opus 5.6's own default effort. Adjectives move nothing:
 "critical" and "complex" are not facts, and "nobody reads this before it goes to the client" is.
 
 What a pick costs:
@@ -45,6 +45,21 @@ The agent files are numbered `1-minimal.md` … `5-exhaustive.md`, cheapest and 
 
 To run your in-progress edits instead of the published release, use the dev channel — see
 [`plugins/README.md`](../README.md#dev-channel).
+
+### Requirements
+
+- crew 4.1.0 and later require Claude Code 2.1.354 or later, the minimum for both models. If
+  `claude update` cannot reach that version on the `stable` channel, set `autoUpdatesChannel` to
+  `latest` or wait until `stable` catches up.
+- Opus 5.6 requires 30-day data retention. In zero data retention (ZDR) organizations, all four Opus
+  tiers fail with an error unless Anthropic confirms Opus 5.6 eligibility under ZDR and the
+  organization accepts any required terms. `minimal` uses Sonnet 5.6, which requires no data
+  retention.
+- Enterprise organizations must allow Opus 5.6 before anyone can use it.
+- If Opus 5.6 is unavailable, set `CLAUDE_CODE_SUBAGENT_MODEL=claude-opus-5-5` and
+  `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`. This runs all subagents, including `minimal` and
+  subagents from other plugins, on Opus 5.5, except forked conversations, which inherit their
+  parent's model. Tiers retain their effort levels.
 
 ## How a tier gets picked
 
@@ -112,7 +127,8 @@ CI pushes on every release. A plugin that dispatches tiers only by name works on
 can say `>=3.0.0 <5.0.0`. A plugin in a *different* marketplace also needs `crew`'s marketplace
 listed in its `allowCrossMarketplaceDependenciesOn`.
 
-Requires Claude Code ≥ 2.1.143 for full dependency handling.
+Full dependency handling came with Claude Code 2.1.143. The tiers themselves need a later version:
+[Requirements](#requirements).
 
 ## Evals
 
@@ -171,15 +187,17 @@ The roster is only worth what the harness honours. `--set binding` checks the fi
 
 - **`effort:` binding.** If the field is ignored, every tier runs at session effort and the lineup
   means nothing.
-- **Model pinning.** Opus 5.5 and Sonnet 5.5 have no dated model IDs, so `claude-opus-5-5` and
-  `claude-sonnet-5-5` are as pinned as the IDs allow. Switch to dated IDs once they ship.
-- **`CLAUDE_CODE_SUBAGENT_MODEL` and `CLAUDE_CODE_EFFORT_LEVEL` outrank frontmatter.** Set anywhere,
-  every tier collapses onto one model or one effort level.
+- **Model pinning.** Opus 5.6 and Sonnet 5.6 have no dated model IDs, so `claude-opus-5-6` and
+  `claude-sonnet-5-6` are as pinned as the IDs allow. Switch to dated IDs once they ship.
+- **Two environment variables outrank frontmatter.** `CLAUDE_CODE_EFFORT_LEVEL` puts every tier on
+  one effort level, and `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` puts every tier on one model.
+  `CLAUDE_CODE_SUBAGENT_MODEL` without it is only a default: since Claude Code 2.1.251, the tier's
+  own model wins.
 - **A dispatch can carry its own `model`.** The Agent tool accepts one, and the eval runner records
   each dispatch that names a crew tier with a model as a pin violation.
 - **Effort ladders re-base every model generation.** A setting carried across a model bump is a
   carried-over cost, not a carried-over quality level. The tiers keep the effort levels chosen on
-  Opus 5 and Sonnet 5; they have not been re-measured on the 5.5 models.
+  Opus 5 and Sonnet 5; they have not been re-measured on the 5.5 or 5.6 models.
 
 ## Where the roster came from
 

@@ -6,7 +6,7 @@ description: >-
   relied on (no test, no reviewer, no later step). It answers several times slower than `balanced`.
   Work that is important, difficult or complex but states no such fact runs at `balanced`, the
   default tier, and so does review. Also the tier to use when the caller names `deep`.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 color: purple
 ---

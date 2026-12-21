@@ -19,8 +19,8 @@ import { pathToFileURL } from 'node:url';
 
 // The reader judge is a different model from the writer. The meaning judge compares long texts
 // fact by fact, and the larger model does that with fewer false alarms.
-export const JUDGE_MODEL = 'claude-sonnet-5-5';
-export const MEANING_MODEL = 'claude-opus-5-5';
+export const JUDGE_MODEL = 'claude-sonnet-5-6';
+export const MEANING_MODEL = 'claude-opus-5-6';
 
 const SYSTEM = 'You are a strict grader of technical writing. Follow the grading instructions exactly. Answer only through the structured output.';
 
